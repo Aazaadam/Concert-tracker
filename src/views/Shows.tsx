@@ -1,13 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { City, RankedShow, ShowKind } from '../lib/types'
 import { foldTours, inWindow, orderShows, reason, type Order, type When } from '../lib/rank'
 import { dayMonth, km, monthYear, weekday } from '../lib/format'
-import { findListings, listings } from '../lib/listings'
-import { ListingRow } from '../components/ListingRow'
 import { Art } from '../components/Art'
 import { TicketLink } from '../components/TicketLink'
 import { SaveButton } from '../components/SaveButton'
-import { headline, moreDates, ShowRow, support, type ShowActions } from '../components/ShowRow'
+import { headline, isLong, moreDates, ShowRow, support, type ShowActions } from '../components/ShowRow'
 
 interface Props extends ShowActions {
   shows: RankedShow[]
@@ -17,22 +15,29 @@ interface Props extends ShowActions {
   /** Kilometres; 0 means no limit. */
   radius: number
   setRadius: (r: number) => void
+  /** Real listings also hold shows by artists the user never played. */
+  live: boolean
 }
 
 const kinds: [ShowKind | 'all', string][] = [
   ['all', 'All'], ['concert', 'Concerts'], ['party', 'Parties'], ['festival', 'Festivals'],
 ]
 
-export function Shows({ shows, cities, city, setCity, radius, setRadius, ...actions }: Props) {
+const PAGE = 40
+
+export function Shows({ shows, cities, city, setCity, radius, setRadius, live, ...actions }: Props) {
   const [kind, setKind] = useState<ShowKind | 'all'>('all')
   const [when, setWhen] = useState<When>('any')
   const [order, setOrder] = useState<Order>('plays')
   const [query, setQuery] = useState('')
+  const [mine, setMine] = useState(true)
+  const [limit, setLimit] = useState(PAGE)
 
   const q = query.trim().toLowerCase()
   const found = orderShows(
     shows.filter(
       (s) =>
+        (!mine || s.artists.length > 0) &&
         (kind === 'all' || s.kind === kind) &&
         (radius === 0 || s.distanceKm <= radius) &&
         inWindow(s.start, when) &&
@@ -41,15 +46,15 @@ export function Shows({ shows, cities, city, setCity, radius, setRadius, ...acti
     ),
     order,
   )
-  const real = findListings(listings, { city, radius, when, kind, query })
-  const total = found.length + real.length
+  const total = found.length
   const reset = () => { setKind('all'); setWhen('any'); setQuery(''); setRadius(0) }
+  useEffect(() => setLimit(PAGE), [kind, when, order, query, mine, radius, city])
 
   // Size only means something when the list runs from best match down.
   const billed = order === 'plays'
   const list = billed ? foldTours(found) : found
   const top = billed ? list.slice(0, 3) : []
-  const rest = list.slice(top.length)
+  const rest = list.slice(top.length, limit)
   const groups: [string, RankedShow[]][] = []
   if (order === 'soonest') {
     for (const s of rest) {
@@ -63,7 +68,7 @@ export function Shows({ shows, cities, city, setCity, radius, setRadius, ...acti
   return (
     <>
       <h1 className="ask">
-        <span>{total} {total === 1 ? 'show' : 'shows'} near </span>
+        <span>{total.toLocaleString('en-GB')} {total === 1 ? 'show' : 'shows'} near </span>
         <select id="city" aria-label="City" value={city.name} onChange={(e) => setCity(e.target.value)}>
           {cities.map((c) => <option key={c.name}>{c.name}</option>)}
         </select>
@@ -74,6 +79,12 @@ export function Shows({ shows, cities, city, setCity, radius, setRadius, ...acti
       </h1>
 
       <div className="filters">
+        {live && (
+          <div className="chips" role="group" aria-label="Whose shows">
+            <button aria-pressed={mine} onClick={() => setMine(true)}>My artists</button>
+            <button aria-pressed={!mine} onClick={() => setMine(false)}>Everyone</button>
+          </div>
+        )}
         <div className="chips" role="group" aria-label="Type">
           {kinds.map(([k, label]) => (
             <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{label}</button>
@@ -98,10 +109,10 @@ export function Shows({ shows, cities, city, setCity, radius, setRadius, ...acti
         <ol className="top">
           {top.map((s) => (
             <li key={s.id}>
-              <Art seed={s.artists[0].id} />
+              <Art seed={s.artists[0]?.id ?? s.id} />
               <div className="bill">
-                <p>{reason(s.artists[0])}</p>
-                <h2><button className="open" onClick={() => actions.onOpen(s.id)}>{headline(s)}</button></h2>
+                <p>{s.artists[0] ? reason(s.artists[0]) : 'Not in your Spotify'}</p>
+                <h2 className={isLong(s) ? 'long' : undefined}><button className="open" onClick={() => actions.onOpen(s.id)}>{headline(s)}</button></h2>
                 {support(s) && <p>{support(s)}</p>}
                 <p className="facts">
                   <b>{weekday(s.start)} {dayMonth(s.start)}</b>
@@ -115,16 +126,6 @@ export function Shows({ shows, cities, city, setCity, radius, setRadius, ...acti
           ))}
         </ol>
       )}
-      {real.length > 0 && (
-        <section>
-          <h2 className="month">Real events from your list</h2>
-          <p>Not matched to your Spotify yet, or confirmed with the venues. Check before you buy.</p>
-          <ol className="rows">
-            {real.map((l) => <ListingRow key={l.id} item={l} city={city} saved={actions.saved} onSave={actions.onSave} />)}
-          </ol>
-        </section>
-      )}
-      {real.length > 0 && groups.length > 0 && <h2 className="month">More sample shows</h2>}
       {groups.map(([label, items]) => (
         <section key={label}>
           {label && <h2 className="month">{label}</h2>}
@@ -134,10 +135,14 @@ export function Shows({ shows, cities, city, setCity, radius, setRadius, ...acti
         </section>
       ))}
 
+      {list.length > limit && (
+        <button className="btn more" onClick={() => setLimit((n) => n + PAGE)}>Show {Math.min(PAGE, list.length - limit)} more</button>
+      )}
+
       {total === 0 && (
         <div className="empty">
           <h2>No shows match</h2>
-          <p>Try a wider distance or a later date.</p>
+          <p>{mine && live ? 'Try a wider distance, or look at everyone’s shows.' : 'Try a wider distance or a later date.'}</p>
           <button className="btn" onClick={reset}>Clear filters</button>
         </div>
       )}

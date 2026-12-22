@@ -9,13 +9,15 @@ interface Props {
   /** Every upcoming show, including those of muted artists. */
   shows: RankedShow[]
   muted: string[]
+  estimated: boolean
   onMute: (id: string) => void
   onOpen: (id: string) => void
 }
 
-export function Artists({ artists, shows, muted, onMute, onOpen }: Props) {
+export function Artists({ artists, shows, muted, estimated, onMute, onOpen }: Props) {
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
+  const [limit, setLimit] = useState(100)
   const list = artists
     .filter((a) => !q || `${a.name} ${a.genre}`.toLowerCase().includes(q))
     .sort(compareArtists)
@@ -23,12 +25,12 @@ export function Artists({ artists, shows, muted, onMute, onOpen }: Props) {
   return (
     <>
       <h1>Your artists</h1>
-      <p className="lede">Everyone found in your Spotify, the ones you’ve played most first. Mute an artist to hide their shows.</p>
+      <p className="lede">Everyone found in your Spotify, the ones you’ve played most first.{estimated && ' The order is an estimate until you add your listening history.'} Mute an artist to hide their shows.</p>
       <div className="filters">
-        <input id="find-artist" type="search" aria-label="Search artists" placeholder="Artist or genre" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input id="find-artist" type="search" aria-label="Search artists" placeholder="Find an artist" value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
       <ol className="rows people">
-        {list.map((a) => {
+        {list.slice(0, limit).map((a) => {
           const off = muted.includes(a.id)
           const next = shows
             .filter((s) => s.artistIds.includes(a.id))
@@ -38,7 +40,7 @@ export function Artists({ artists, shows, muted, onMute, onOpen }: Props) {
               <Art seed={a.id} />
               <div className="who">
                 <h3>{a.name}</h3>
-                <p>{reason(a)} · {a.genre}</p>
+                <p>{reason(a)}{a.genre && ` · ${a.genre}`}</p>
               </div>
               <p className="why">
                 {next && !off
@@ -52,6 +54,7 @@ export function Artists({ artists, shows, muted, onMute, onOpen }: Props) {
           )
         })}
       </ol>
+      {list.length > limit && <button className="btn more" onClick={() => setLimit((n) => n + 100)}>Show 100 more</button>}
       {list.length === 0 && <div className="empty"><h2>No artist by that name</h2></div>}
     </>
   )

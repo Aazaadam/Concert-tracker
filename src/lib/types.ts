@@ -8,8 +8,10 @@ export interface Artist {
   topRank: number | null
   followed: boolean
   likedSongs: number
-  /** Times the user has ever played this artist, replays included. Sets the ranking. */
+  /** Times the user has ever played this artist, replays included. Sets the ranking. 0 if unknown. */
   plays: number
+  /** Estimate from Spotify's yearly top songs, used while exact plays are unknown. */
+  points?: number
 }
 
 export interface Venue {
@@ -28,10 +30,14 @@ export interface Show {
   artistIds: string[]
   venue: Venue
   start: Date
+  /** The listing gives a day but no time; start is then the end of that day. */
+  noTime?: boolean
   priceFrom?: number
   soldOut?: boolean
   /** Direct ticket page. Without one, links go to the venue's site. */
   ticketUrl?: string
+  /** Where a real listing came from. */
+  source?: { name: string; trust?: { score: number; reviews: number } }
 }
 
 export interface City {
@@ -42,7 +48,7 @@ export interface City {
 
 /** A show joined with the user's taste and location. */
 export interface RankedShow extends Show {
-  /** Artists the user knows, best match first. */
+  /** Artists the user knows, best match first. Empty when none are. */
   artists: Artist[]
   distanceKm: number
   /** Further dates by the same artist, when folded into this one. */

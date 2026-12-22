@@ -6,12 +6,14 @@ const parts = { wd: f({ weekday: 'short' }), d: f({ day: 'numeric' }), m: f({ mo
 export const weekday = (d: Date) => parts.wd.format(d)
 export const dayMonth = (d: Date) => `${parts.d.format(d)} ${parts.m.format(d)}`
 export const longDate = (d: Date) => f({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d)
-export const time = (d: Date) => f({ hour: '2-digit', minute: '2-digit' }).format(d)
+export const startTime = (s: RankedShow) => (s.noTime ? 'time not listed' : time(s.start))
+const time = (d: Date) => f({ hour: '2-digit', minute: '2-digit' }).format(d)
 export const monthYear = (d: Date) => f({ month: 'long', year: 'numeric' }).format(d)
 export const km = (n: number) => (n < 1 ? 'under 1\u00a0km' : `${Math.round(n)}\u00a0km`)
 export const kindLabel: Record<ShowKind, string> = { concert: 'Concert', party: 'Party', festival: 'Festival' }
+export const euro = (n: number) => `€${Number.isInteger(n) ? n : n.toFixed(2)}`
 export const price = (s: RankedShow) =>
-  s.soldOut ? 'Sold out' : s.priceFrom === undefined ? 'Price not listed' : `From\u00a0€${s.priceFrom}`
+  s.soldOut ? 'Sold out' : s.priceFrom === undefined ? 'Price not listed' : `From\u00a0${euro(s.priceFrom)}`
 
 /** Where to buy: the show's own ticket page, else the venue's site. Nothing once sold out. */
 export const ticketHref = (s: RankedShow) => (s.soldOut ? undefined : (s.ticketUrl ?? s.venue.url))

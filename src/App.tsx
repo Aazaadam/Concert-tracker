@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { artists as allArtists, cities, shows as allShows } from './lib/sample'
+import { buildArtists, buildShows, loadLive, type Live } from './lib/live'
+import type { History } from './lib/history'
+import { dayMonth } from './lib/format'
+import { Listening } from './views/Listening'
 import { rankShows } from './lib/rank'
 import { useStored } from './lib/useStored'
 import { ShowDialog } from './components/ShowDialog'
@@ -13,7 +17,15 @@ type Tab = (typeof tabs)[number][0]
 const readTab = (): Tab => tabs.find(([t]) => `#${t}` === location.hash)?.[0] ?? 'shows'
 const flip = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x])
 
+/** Waits for the real listings, so invented samples never flash up first. */
 export function App() {
+  const [live, setLive] = useState<Live | null | undefined>()
+  useEffect(() => { loadLive().then(setLive) }, [])
+  return live === undefined ? null : <Main live={live} />
+}
+
+function Main({ live }: { live: Live | null }) {
+  const [history, setHistory] = useStored<History | null>('history', null)
   const [tab, setTab] = useState(readTab)
   const [openId, setOpenId] = useState<string | null>(null)
   const [connected, setConnected] = useStored('connected', true)
@@ -30,22 +42,25 @@ export function App() {
   }, [])
 
   const city = cities.find((c) => c.name === cityName) ?? cities[0]
-  const artists = useMemo(() => allArtists.filter((a) => fromSources(a, on)), [on])
-  const every = useMemo(() => rankShows(allShows, artists, new Set(), city), [artists, city])
-  const shows = useMemo(() => rankShows(allShows, artists, new Set(muted), city), [artists, muted, city])
+  const known = useMemo(() => (live ? buildArtists(live.spotify, history) : allArtists), [live, history])
+  const listed = useMemo(() => (live ? buildShows(live.events, known).filter((s) => s.start > new Date()) : allShows), [live, known])
+  const artists = useMemo(() => (live ? known : known.filter((a) => fromSources(a, on))), [live, known, on])
+  const every = useMemo(() => rankShows(listed, artists, new Set(), city), [listed, artists, city])
+  const shows = useMemo(() => rankShows(listed, artists, new Set(muted), city, !!live), [listed, artists, muted, city, live])
   // Saved shows stay put even if their artist is later muted or a source is switched off.
-  const keep = useMemo(() => rankShows(allShows, allArtists, new Set(), city), [city])
+  const keep = useMemo(() => rankShows(listed, known, new Set(), city, !!live), [listed, known, city, live])
 
   const open = shows.find((s) => s.id === openId) ?? keep.find((s) => s.id === openId)
   const save = (id: string) => setSaved((l) => flip(l, id))
   const actions = { saved, onSave: save, onOpen: setOpenId }
-  const view = connected ? tab : 'spotify'
+  const signedIn = connected || !!live
+  const view = signedIn ? tab : 'spotify'
 
   return (
     <>
       <header>
         <a className="name" href="#shows">Concert tracker</a>
-        {connected && (
+        {signedIn && (
           <nav aria-label="Main">
             {tabs.map(([t, label]) => (
               <a key={t} href={`#${t}`} aria-current={view === t ? 'page' : undefined}>
@@ -56,16 +71,21 @@ export function App() {
         )}
       </header>
       <main>
-        {view === 'shows' && <Shows {...{ shows, cities, radius, setRadius, setCity }} city={city} {...actions} />}
-        {view === 'artists' && <Artists artists={artists} shows={every} muted={muted} onMute={(id) => setMuted((l) => flip(l, id))} onOpen={setOpenId} />}
-        {view === 'saved' && <Saved shows={keep} city={city} {...actions} />}
-        {view === 'spotify' && <Spotify {...{ connected, setConnected, on, artists: allArtists }} toggle={(s) => setOn((l) => flip(l, s))} />}
+        {view === 'shows' && <Shows live={!!live} {...{ shows, cities, radius, setRadius, setCity }} city={city} {...actions} />}
+        {view === 'artists' && <Artists estimated={!!live && !history} artists={artists} shows={every} muted={muted} onMute={(id) => setMuted((l) => flip(l, id))} onOpen={setOpenId} />}
+        {view === 'saved' && <Saved shows={keep} {...actions} />}
+        {view === 'spotify' && live && <Listening {...{ live, history, setHistory, artists }} />}
+        {view === 'spotify' && !live && <Spotify {...{ connected, setConnected, on, artists: allArtists }} toggle={(s) => setOn((l) => flip(l, s))} />}
       </main>
-      <footer>Preview: apart from the real events from your list, artists, shows and prices are invented, and ticket links open the venue’s website.</footer>
+      <footer>
+        {live
+          ? `Listings from Evenitto and your own list, checked ${dayMonth(live.fetchedAt)}. Distances run to the middle of each city. Check the date with the venue before you travel.`
+          : 'Preview: artists, shows and prices are invented, and ticket links open the venue’s website.'}
+      </footer>
       {open && (
         <ShowDialog
           show={open}
-          others={shows.filter((s) => s.id !== open.id && s.artistIds.includes(open.artists[0].id))}
+          others={shows.filter((s) => s.id !== open.id && s.artistIds.includes(open.artists[0]?.id))}
           saved={saved.includes(open.id)}
           onSave={() => save(open.id)}
           onOpen={setOpenId}

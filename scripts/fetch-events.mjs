@@ -1,0 +1,53 @@
+// Collects upcoming shows into public/events.json. Run: npm run events
+import { readFile, writeFile } from 'node:fs/promises'
+import { dedupe, parse } from './evenitto.mjs'
+
+const big = ['nijmegen', 'arnhem', 'amsterdam', 'utrecht', 'rotterdam', 'eindhoven', 'den haag']
+const small = ['tilburg', 'den bosch', 'haarlem', 'deventer', 'zwolle', 'apeldoorn', 'amersfoort', 'breda', 'wageningen', 'venlo', 'leiden']
+const terms = ['live music', 'concert', 'techno party', 'festival']
+
+const pad = (n) => String(n).padStart(2, '0')
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+const now = new Date()
+const day = (n) => iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + n))
+// Each search returns at most 20 events, so busy cities are asked per period.
+const periods = [[0, 13], [14, 34], [35, 62], [63, 100], [101, 300]].map(([a, b]) => ({ from: day(a), to: day(b) }))
+
+const jobs = [
+  ...big.flatMap((city) => terms.flatMap((q) => periods.map((p) => ({ q, city, ...p })))),
+  ...small.flatMap((city) => ['live music', 'concert'].map((q) => ({ q, city }))),
+  ...['persian concert', 'persian party', 'iranian music'].map((q) => ({ q })),
+]
+
+// With a Spotify ranking present, each artist is also searched by name, anywhere.
+const mine = await readFile(new URL('../public/my-spotify.json', import.meta.url), 'utf8').then((t) => JSON.parse(t).artists, () => [])
+jobs.push(...mine.slice(0, 250).map((a) => ({ q: a.name, only: a.name.toLowerCase() })))
+
+const events = []
+let failed = 0
+async function worker() {
+  for (let job; (job = jobs.shift()); ) {
+    try {
+      const { only, ...query } = job
+      const res = await fetch(`https://evenitto.com/.well-known/search?${new URLSearchParams({ market: 'nl', limit: '20', ...query })}`, { signal: AbortSignal.timeout(15000) })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      events.push(...parse(await res.text()).filter((e) => !only || e.title.toLowerCase().includes(only)))
+    } catch (e) {
+      failed++
+      console.error(`${job.q} ${job.city ?? ''}: ${e.message}`)
+      if (failed > 15) jobs.length = 0
+    }
+  }
+}
+const total = jobs.length
+await Promise.all(Array.from({ length: 6 }, worker))
+const list = dedupe(events)
+if (failed > total / 4 || !list.length) {
+  console.error('Too many searches failed; keeping the existing file.')
+  process.exit(1)
+}
+await writeFile(
+  new URL('../public/events.json', import.meta.url),
+  `{"fetchedAt": "${now.toISOString()}", "events": [\n${list.map((e) => JSON.stringify(e)).join(',\n')}\n]}\n`,
+)
+console.log(`${list.length} shows from ${total} searches, ${failed} failed`)

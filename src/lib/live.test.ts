@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest'
+import { strToU8, zipSync } from 'fflate'
+import { readHistory, countPlays } from './history'
+import { buildArtists, buildShows } from './live'
+import { matchArtists, norm } from './match'
+// @ts-expect-error plain script without types
+import { dedupe, parse } from '../../scripts/evenitto.mjs'
+// @ts-expect-error plain script without types
+import { rankListening } from '../../scripts/listening.mjs'
+
+const names = ['Muse', 'Nu', 'LP', 'TOTO', 'Iron & Wine', 'Röyksopp', 'Argy', 'Dire Straits', 'Fleetwood Mac', 'Charlie Cunningham', 'Kevin de Vries', 'The Gathering', 'ABBA', 'James Blunt']
+const by = new Map(names.map((n) => [norm(n), n]))
+const m = (t: string, city = '') => matchArtists(t, by, city)
+
+describe('matching titles to artists', () => {
+  it.each([
+    ['Royksopp', ['Röyksopp']],
+    ['Iron & Wine', ['Iron & Wine']],
+    ['James Blunt — Airplane Mode Tour', ['James Blunt']],
+    ['The Gathering - Try Out Show', ['The Gathering']],
+    ['Balagan World presents Argy | Antwerp Expo | Feb 12', ['Argy']],
+    ['Klubnacht with Alicia Hahn, Kevin de Vries', ['Kevin de Vries']],
+    ['LP', ['LP']],
+  ])('finds the act in %s', (title, want) => expect(m(title)).toEqual(want))
+  it.each([
+    'John Legend - Muse Tour', 'Muster | Nu / groove metal', 'Totoly Live Presents – TOTO', 'A Tribute to ABBA',
+    'Gruppo Sportivo and Dire Straits', 'Blackbird — Fleetwood Mac: 50 Years of Rumours', 'Museum Night',
+  ])('ignores %s', (title) => expect(m(title)).toEqual([]))
+})
+
+const row = (artist: string, ts: string, ms = 60000) => ({ ts, ms_played: ms, master_metadata_album_artist_name: artist, master_metadata_track_name: 't' })
+
+describe('listening history', () => {
+  it('counts replays, skips short plays and repeats of the same row', () => {
+    const a = [row('A', '2026-01-01T10:00:00Z'), row('A', '2026-01-02T10:00:00Z'), row('A', '2026-01-03T10:00:00Z', 5000), row('B', '2025-01-01T10:00:00Z')]
+    expect(countPlays([a, a])).toEqual({ plays: [['A', 2], ['B', 1]], from: '2025-01-01', to: '2026-01-02' })
+  })
+  it('reads the zip Spotify sends, ignoring other files', async () => {
+    const zip = zipSync({
+      'Spotify Extended Streaming History/Streaming_History_Audio_2026_1.json': strToU8(JSON.stringify([row('A', '2026-01-01T10:00:00Z')])),
+      'Spotify Extended Streaming History/ReadMe.pdf': strToU8('x'),
+    })
+    expect((await readHistory([new File([zip as BlobPart], 'my_data.zip')])).plays).toEqual([['A', 1]])
+  })
+  it('reads the short account file', async () => {
+    const f = new File([JSON.stringify([{ endTime: '2026-01-01 10:00', artistName: 'A', trackName: 't', msPlayed: 40000 }])], 'StreamingHistory0.json')
+    expect((await readHistory([f])).plays).toEqual([['A', 1]])
+  })
+  it('refuses a file without plays', () => expect(readHistory([new File(['{}'], 'x.json')])).rejects.toThrow())
+})
+
+describe('real data', () => {
+  const spotify = { readOn: '2026-12-22', artists: [{ name: 'Alpha', points: 9, followed: false }, { name: 'B', points: 5, followed: true }, { name: 'C', points: 0, followed: true }] }
+  it('lets exact plays outrank the estimate', () => {
+    expect(buildArtists(spotify, null).map((a) => [a.name, a.topRank])).toEqual([['Alpha', 1], ['B', 2], ['C', null]])
+    expect(buildArtists(spotify, { plays: [['b', 3]], from: '', to: '' })[0].name).toBe('B')
+  })
+  it('skips places it cannot locate', () => {
+    const e = { id: '1', title: 'Alpha', url: 'https://x', start: '2030-01-01', time: '20:00', venue: 'V', kind: 'concert' as const }
+    const shows = buildShows([{ ...e, city: 'Nijmegen' }, { ...e, id: '2', city: 'Nowhere' }], buildArtists(spotify, null))
+    expect(shows.filter((s) => !s.id.startsWith('list-')).map((s) => [s.id, s.artistIds])).toEqual([['1', ['alpha']]])
+  })
+  it('adds each month to the estimate', () => {
+    const one = { years: { 2026: [['A'], ['B', 'C']] }, months: { '2026-11': ['B'] }, followed: ['D'] }
+    expect(rankListening(one).map((a: { name: string; points: number }) => [a.name, a.points])).toEqual([['B', 199], ['A', 100], ['C', 50], ['D', 0]])
+    expect(rankListening({ ...one, months: { ...one.months, '2026-12': ['A', 'B'] } })[0].points).toBe(295)
+  })
+  it('parses nothing from an empty answer', () => expect(dedupe(parse('No events found.'))).toEqual([]))
+})

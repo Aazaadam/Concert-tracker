@@ -1,4 +1,5 @@
 import type { RankedShow } from '../lib/types'
+import { norm } from '../lib/match'
 import { dayMonth, km, kindLabel, weekday } from '../lib/format'
 import { reason } from '../lib/rank'
 import { TicketLink } from './TicketLink'
@@ -11,9 +12,15 @@ export interface ShowActions {
 }
 
 /** Festivals go by their own name; everything else by the artist you know best. */
-export const headline = (s: RankedShow) => (s.kind === 'festival' && s.title ? s.title : s.artists[0].name)
+export const headline = (s: RankedShow) => ((s.kind === 'festival' || !s.artists.length) && s.title ? s.title : s.artists[0].name)
+
+/** Long titles need smaller poster type to stay readable. */
+export const isLong = (s: RankedShow) => headline(s).length > 28
 
 export function support(s: RankedShow): string {
+  // A real listing's own title says more than a guess at who supports whom.
+  if (s.source && s.kind !== 'festival')
+    return s.artists.length && s.title && norm(s.title) !== norm(headline(s)) ? s.title : ''
   const rest = s.kind === 'festival' ? s.artists : s.artists.slice(1)
   const names = rest.map((a) => a.name).join(', ')
   if (s.kind === 'party' && s.title) return `at ${s.title}${names ? `, with ${names}` : ''}`
@@ -21,7 +28,7 @@ export function support(s: RankedShow): string {
 }
 
 export const moreDates = (s: RankedShow) =>
-  s.more?.length ? `Also ${s.more.map((m) => `${dayMonth(m.start)} at ${m.venue.name}`).join(', ')}` : ''
+  s.more?.length ? `Also ${s.more.slice(0, 3).map((m) => `${dayMonth(m.start)} at ${m.venue.name}`).join(', ')}${s.more.length > 3 ? ` and ${s.more.length - 3} more` : ''}` : ''
 
 export function ShowRow({ show, big, saved, onSave, onOpen }: ShowActions & { show: RankedShow; big?: boolean }) {
   const name = headline(show)
@@ -33,7 +40,7 @@ export function ShowRow({ show, big, saved, onSave, onOpen }: ShowActions & { sh
         {weekday(show.start)}
       </time>
       <div className="who">
-        <h3>
+        <h3 className={isLong(show) ? 'long' : undefined}>
           <button className="open" onClick={() => onOpen(show.id)}>{name}</button>
         </h3>
         <p>
@@ -43,7 +50,7 @@ export function ShowRow({ show, big, saved, onSave, onOpen }: ShowActions & { sh
         </p>
       </div>
       <p className="why">
-        <b>{reason(show.artists[0])}</b>
+        <b>{show.artists[0] ? reason(show.artists[0]) : 'Not in your Spotify'}</b>
         <span>{kindLabel[show.kind]} · <TicketLink show={show} name={name} /></span>
       </p>
       <SaveButton name={name} saved={saved.includes(show.id)} onToggle={() => onSave(show.id)} />
