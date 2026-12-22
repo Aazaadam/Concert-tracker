@@ -1,0 +1,29 @@
+{
+  "checked_on": "2026-12-22",
+  "notes": "Access values: api = documented endpoint; restricted_api = approval needed; website = no public feed found or not checked, see 'access_note'. Seed events come from listing sites and were not confirmed with venues.",
+  "sources": [
+    {"id": "evenitto", "name": "Evenitto", "url": "https://evenitto.com/nl/en/persian", "category": "persian", "type": "discovery", "coverage": ["NL"], "access": "api", "endpoint": "https://evenitto.com/.well-known/search?market=nl&q={query}", "params": {"q": "required", "market": "nl", "city": "optional", "from": "YYYY-MM-DD", "to": "YYYY-MM-DD", "lang": "optional", "limit": "1-20, default 10"}, "response_format": "markdown", "access_note": "No key mentioned. No general reuse licence stated: ask permission before republishing. The CSV export is blocked for bots by robots.txt."},
+    {"id": "radiojavan", "name": "Radio Javan Events", "url": "https://play.radiojavan.com/events", "category": "persian", "type": "discovery", "coverage": ["worldwide"], "access": "website", "access_note": "API and terms not checked. Ask permission."},
+    {"id": "parsian", "name": "Parsian.eu", "url": "http://www.parsian.eu/events.php?L=1", "category": "persian", "type": "discovery", "coverage": ["DE"], "access": "website", "access_note": "API and terms not checked. Ask permission."},
+    {"id": "volek", "name": "Volek", "url": "https://volek.events/events/", "category": "persian", "type": "ticket_seller", "coverage": ["Europe", "worldwide"], "access": "website", "trustpilot": {"score": 2.3, "reviews": 204}, "access_note": "No API, RSS or ICS found on the events page. Terms do not mention data reuse. Ask permission: info@volek.events (address shown on Trustpilot)."},
+    {"id": "posttick", "name": "Posttick", "url": "https://posttick.com/", "category": "persian", "type": "ticket_seller", "coverage": ["DE", "NL"], "access": "website", "trustpilot": {"score": 2.3, "reviews": 7}, "access_note": "API and terms not checked. Review count may be out of date. Ask permission."},
+    {"id": "ticketmaster", "name": "Ticketmaster Discovery API", "url": "https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2", "category": "international", "type": "ticket_seller", "coverage": ["worldwide"], "access": "api", "endpoint": "https://app.ticketmaster.com/discovery/v2/events.json?apikey={apikey}", "response_format": "json", "rate_limit": {"per_day": 5000, "per_second": 5}, "access_note": "API key required. Test Dutch and German coverage first. The separate International Discovery API no longer accepts new keys."},
+    {"id": "bandsintown", "name": "Bandsintown", "url": "https://www.bandsintown.com/", "category": "international", "type": "discovery", "coverage": ["worldwide"], "access": "restricted_api", "access_note": "API is for artists and their teams; other use needs Bandsintown's approval."},
+    {"id": "songkick", "name": "Songkick", "url": "https://www.songkick.com/", "category": "international", "type": "discovery", "coverage": ["worldwide"], "access": "restricted_api", "access_note": "Key must be requested; a third-party directory says general developers no longer get one. Confirm with Songkick."},
+    {"id": "eventim", "name": "Eventim", "url": "https://www.eventim.nl/", "category": "international", "type": "ticket_seller", "coverage": ["NL", "DE"], "access": "website", "access_note": "API and terms not checked."},
+    {"id": "ra", "name": "Resident Advisor", "url": "https://ra.co/events/nl/all", "category": "international", "type": "discovery", "coverage": ["worldwide"], "access": "website", "access_note": "API and terms not checked."},
+    {"id": "partyflock", "name": "Partyflock", "url": "https://partyflock.nl/", "category": "international", "type": "discovery", "coverage": ["NL"], "access": "website", "access_note": "API and terms not checked."},
+    {"id": "ticketswap", "name": "TicketSwap", "url": "https://www.ticketswap.com/", "category": "international", "type": "resale", "coverage": ["NL", "DE"], "access": "website", "access_note": "API and terms not checked. Good as an outgoing link."},
+    {"id": "doornroosje", "name": "Doornroosje", "url": "https://www.doornroosje.nl/", "category": "venue", "type": "venue", "coverage": ["Nijmegen"], "access": "website", "access_note": "API and terms not checked."},
+    {"id": "lindenberg", "name": "De Lindenberg", "url": "https://www.delindenberg.com/", "category": "venue", "type": "venue", "coverage": ["Nijmegen"], "access": "website", "access_note": "API and terms not checked."}
+  ],
+  "seed_events": [
+    {"date": "2026-12-26", "title": "Persian Christmas Edition Party", "venue": "Club Panama", "city": "Amsterdam", "country": "NL", "source_ids": ["posttick"], "venue_confirmed": false},
+    {"date": "2026-12-27", "title": "Shadmehr", "venue": "RAI Amsterdam", "city": "Amsterdam", "country": "NL", "source_ids": ["volek"], "venue_confirmed": false},
+    {"date": "2027-01-23", "title": "Orchestra of Hamid Motebassem", "venue": "Lindenberg Cultuurhuis", "city": "Nijmegen", "country": "NL", "source_ids": ["evenitto"], "venue_confirmed": false},
+    {"date": "2027-02-14", "title": "Sami Beigi", "venue": "Nieuwe Luxor Theater", "city": "Rotterdam", "country": "NL", "source_ids": ["volek"], "venue_confirmed": false},
+    {"date": "2027-03-06", "title": "Kamran & Hooman and 25 Band", "venue": "RAI Amsterdam", "city": "Amsterdam", "country": "NL", "source_ids": ["volek", "radiojavan"], "venue_confirmed": false},
+    {"date": "2027-03-20", "title": "Nowruz Celebration 2027: Omid & Jamshid", "venue": "Sartory Saal", "city": "Köln", "country": "DE", "source_ids": ["posttick"], "venue_confirmed": false},
+    {"date": "2027-03-27", "title": "SASY & Xband", "venue": "DS Party - En Eventcenter", "city": "Amsterdam", "country": "NL", "source_ids": ["volek"], "venue_confirmed": false}
+  ]
+}

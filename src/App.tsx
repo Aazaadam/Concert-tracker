@@ -56,12 +56,12 @@ export function App() {
         )}
       </header>
       <main>
-        {view === 'shows' && <Shows {...{ shows, cities, radius, setRadius, setCity }} city={city.name} {...actions} />}
+        {view === 'shows' && <Shows {...{ shows, cities, radius, setRadius, setCity }} city={city} {...actions} />}
         {view === 'artists' && <Artists artists={artists} shows={every} muted={muted} onMute={(id) => setMuted((l) => flip(l, id))} onOpen={setOpenId} />}
-        {view === 'saved' && <Saved shows={keep} {...actions} />}
+        {view === 'saved' && <Saved shows={keep} city={city} {...actions} />}
         {view === 'spotify' && <Spotify {...{ connected, setConnected, on, artists: allArtists }} toggle={(s) => setOn((l) => flip(l, s))} />}
       </main>
-      <footer>Preview with sample data: artists, shows and prices are invented. Ticket links open the venue’s website.</footer>
+      <footer>Preview: apart from the real events from your list, artists, shows and prices are invented, and ticket links open the venue’s website.</footer>
       {open && (
         <ShowDialog
           show={open}

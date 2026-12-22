@@ -2,6 +2,8 @@ import { useState } from 'react'
 import type { City, RankedShow, ShowKind } from '../lib/types'
 import { foldTours, inWindow, orderShows, reason, type Order, type When } from '../lib/rank'
 import { dayMonth, km, monthYear, weekday } from '../lib/format'
+import { findListings, listings } from '../lib/listings'
+import { ListingRow } from '../components/ListingRow'
 import { Art } from '../components/Art'
 import { TicketLink } from '../components/TicketLink'
 import { SaveButton } from '../components/SaveButton'
@@ -10,7 +12,7 @@ import { headline, moreDates, ShowRow, support, type ShowActions } from '../comp
 interface Props extends ShowActions {
   shows: RankedShow[]
   cities: City[]
-  city: string
+  city: City
   setCity: (c: string) => void
   /** Kilometres; 0 means no limit. */
   radius: number
@@ -39,6 +41,8 @@ export function Shows({ shows, cities, city, setCity, radius, setRadius, ...acti
     ),
     order,
   )
+  const real = findListings(listings, { city, radius, when, kind, query })
+  const total = found.length + real.length
   const reset = () => { setKind('all'); setWhen('any'); setQuery(''); setRadius(0) }
 
   // Size only means something when the list runs from best match down.
@@ -59,8 +63,8 @@ export function Shows({ shows, cities, city, setCity, radius, setRadius, ...acti
   return (
     <>
       <h1 className="ask">
-        <span>{found.length} {found.length === 1 ? 'show' : 'shows'} near </span>
-        <select id="city" aria-label="City" value={city} onChange={(e) => setCity(e.target.value)}>
+        <span>{total} {total === 1 ? 'show' : 'shows'} near </span>
+        <select id="city" aria-label="City" value={city.name} onChange={(e) => setCity(e.target.value)}>
           {cities.map((c) => <option key={c.name}>{c.name}</option>)}
         </select>
         <select id="radius" aria-label="Distance" value={radius} onChange={(e) => setRadius(+e.target.value)}>
@@ -111,6 +115,16 @@ export function Shows({ shows, cities, city, setCity, radius, setRadius, ...acti
           ))}
         </ol>
       )}
+      {real.length > 0 && (
+        <section>
+          <h2 className="month">Real events from your list</h2>
+          <p>Not matched to your Spotify yet, or confirmed with the venues. Check before you buy.</p>
+          <ol className="rows">
+            {real.map((l) => <ListingRow key={l.id} item={l} city={city} saved={actions.saved} onSave={actions.onSave} />)}
+          </ol>
+        </section>
+      )}
+      {real.length > 0 && groups.length > 0 && <h2 className="month">More sample shows</h2>}
       {groups.map(([label, items]) => (
         <section key={label}>
           {label && <h2 className="month">{label}</h2>}
@@ -120,7 +134,7 @@ export function Shows({ shows, cities, city, setCity, radius, setRadius, ...acti
         </section>
       ))}
 
-      {found.length === 0 && (
+      {total === 0 && (
         <div className="empty">
           <h2>No shows match</h2>
           <p>Try a wider distance or a later date.</p>
