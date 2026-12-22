@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import type { City, RankedShow, ShowKind } from '../lib/types'
 import { foldTours, inWindow, orderShows, reason, type Order, type When } from '../lib/rank'
-import { dayMonth, km, monthYear, price, weekday } from '../lib/format'
+import { dayMonth, km, monthYear, weekday } from '../lib/format'
 import { Art } from '../components/Art'
+import { TicketLink } from '../components/TicketLink'
 import { SaveButton } from '../components/SaveButton'
 import { headline, moreDates, ShowRow, support, type ShowActions } from '../components/ShowRow'
 
@@ -101,7 +102,7 @@ export function Shows({ shows, cities, city, setCity, radius, setRadius, ...acti
                 <p className="facts">
                   <b>{weekday(s.start)} {dayMonth(s.start)}</b>
                   <span>{s.venue.name}, {s.venue.city} · {km(s.distanceKm)}</span>
-                  <span>{price(s)}</span>
+                  <TicketLink show={s} name={headline(s)} />
                   {moreDates(s) && <span>{moreDates(s)}</span>}
                 </p>
               </div>

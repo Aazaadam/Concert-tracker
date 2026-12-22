@@ -17,6 +17,7 @@ export interface Venue {
   city: string
   lat: number
   lng: number
+  url?: string
 }
 
 export interface Show {
@@ -29,6 +30,7 @@ export interface Show {
   start: Date
   priceFrom?: number
   soldOut?: boolean
+  /** Direct ticket page. Without one, links go to the venue's site. */
   ticketUrl?: string
 }
 

@@ -1,6 +1,7 @@
 import type { RankedShow } from '../lib/types'
-import { dayMonth, km, kindLabel, price, weekday } from '../lib/format'
+import { dayMonth, km, kindLabel, weekday } from '../lib/format'
 import { reason } from '../lib/rank'
+import { TicketLink } from './TicketLink'
 import { SaveButton } from './SaveButton'
 
 export interface ShowActions {
@@ -43,7 +44,7 @@ export function ShowRow({ show, big, saved, onSave, onOpen }: ShowActions & { sh
       </div>
       <p className="why">
         <b>{reason(show.artists[0])}</b>
-        {kindLabel[show.kind]} · {price(show)}
+        <span>{kindLabel[show.kind]} · <TicketLink show={show} name={name} /></span>
       </p>
       <SaveButton name={name} saved={saved.includes(show.id)} onToggle={() => onSave(show.id)} />
     </li>

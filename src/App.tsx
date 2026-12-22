@@ -61,7 +61,7 @@ export function App() {
         {view === 'saved' && <Saved shows={keep} {...actions} />}
         {view === 'spotify' && <Spotify {...{ connected, setConnected, on, artists: allArtists }} toggle={(s) => setOn((l) => flip(l, s))} />}
       </main>
-      <footer>Preview with sample data: artists, shows and prices are invented.</footer>
+      <footer>Preview with sample data: artists, shows and prices are invented. Ticket links open the venue’s website.</footer>
       {open && (
         <ShowDialog
           show={open}

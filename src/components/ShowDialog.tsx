@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { RankedShow } from '../lib/types'
-import { dayMonth, km, kindLabel, longDate, price, time } from '../lib/format'
+import { dayMonth, km, kindLabel, longDate, price, ticketHref, time } from '../lib/format'
 import { reason } from '../lib/rank'
 import { Art } from './Art'
 import { headline } from './ShowRow'
@@ -16,6 +16,7 @@ interface Props {
 
 export function ShowDialog({ show, others, saved, onSave, onOpen, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
+  const href = ticketHref(show)
   useEffect(() => {
     const d = ref.current
     d?.showModal()
@@ -64,10 +65,12 @@ export function ShowDialog({ show, others, saved, onSave, onOpen, onClose }: Pro
             </>
           )}
           <div className="actions">
-            <button className="btn" aria-pressed={saved} onClick={onSave}>{saved ? 'Saved' : 'Save show'}</button>
-            {show.ticketUrl
-              ? <a className="btn quiet" href={show.ticketUrl} target="_blank" rel="noreferrer">Get tickets</a>
-              : <small>Ticket links arrive with live listings.</small>}
+            {href && (
+              <a className="btn" href={href} target="_blank" rel="noreferrer">
+                {show.ticketUrl ? 'Get tickets' : `Tickets at ${show.venue.name}`}
+              </a>
+            )}
+            <button className="btn quiet" aria-pressed={saved} onClick={onSave}>{saved ? 'Saved' : 'Save show'}</button>
           </div>
         </div>
       </div>

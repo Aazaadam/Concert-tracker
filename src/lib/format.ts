@@ -12,3 +12,6 @@ export const km = (n: number) => (n < 1 ? 'under 1\u00a0km' : `${Math.round(n)}\
 export const kindLabel: Record<ShowKind, string> = { concert: 'Concert', party: 'Party', festival: 'Festival' }
 export const price = (s: RankedShow) =>
   s.soldOut ? 'Sold out' : s.priceFrom === undefined ? 'Price not listed' : `From\u00a0€${s.priceFrom}`
+
+/** Where to buy: the show's own ticket page, else the venue's site. Nothing once sold out. */
+export const ticketHref = (s: RankedShow) => (s.soldOut ? undefined : (s.ticketUrl ?? s.venue.url))

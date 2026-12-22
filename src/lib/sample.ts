@@ -41,19 +41,19 @@ export const artists: Artist[] = [
 ]
 
 const v = {
-  roosje: { name: 'Doornroosje', city: 'Nijmegen', lat: 51.844, lng: 5.853 },
-  luxor: { name: 'Luxor Live', city: 'Arnhem', lat: 51.9846, lng: 5.901 },
-  gelredome: { name: 'GelreDome', city: 'Arnhem', lat: 51.9628, lng: 5.8929 },
-  ziggo: { name: 'Ziggo Dome', city: 'Amsterdam', lat: 52.3136, lng: 4.9371 },
-  afas: { name: 'AFAS Live', city: 'Amsterdam', lat: 52.3122, lng: 4.9445 },
-  paradiso: { name: 'Paradiso', city: 'Amsterdam', lat: 52.3622, lng: 4.8839 },
-  melkweg: { name: 'Melkweg', city: 'Amsterdam', lat: 52.3647, lng: 4.8813 },
-  shelter: { name: 'Shelter', city: 'Amsterdam', lat: 52.3843, lng: 4.9022 },
-  bitterzoet: { name: 'Bitterzoet', city: 'Amsterdam', lat: 52.3777, lng: 4.8948 },
-  patronaat: { name: 'Patronaat', city: 'Haarlem', lat: 52.3833, lng: 4.629 },
-  tivoli: { name: 'TivoliVredenburg', city: 'Utrecht', lat: 52.0924, lng: 5.1135 },
-  maassilo: { name: 'Maassilo', city: 'Rotterdam', lat: 51.8968, lng: 4.493 },
-  effenaar: { name: 'Effenaar', city: 'Eindhoven', lat: 51.4422, lng: 5.486 },
+  roosje: { name: 'Doornroosje', city: 'Nijmegen', lat: 51.844, lng: 5.853, url: 'https://www.doornroosje.nl' },
+  luxor: { name: 'Luxor Live', city: 'Arnhem', lat: 51.9846, lng: 5.901, url: 'https://www.luxorlive.nl' },
+  gelredome: { name: 'GelreDome', city: 'Arnhem', lat: 51.9628, lng: 5.8929, url: 'https://www.gelredome.nl' },
+  ziggo: { name: 'Ziggo Dome', city: 'Amsterdam', lat: 52.3136, lng: 4.9371, url: 'https://www.ziggodome.nl' },
+  afas: { name: 'AFAS Live', city: 'Amsterdam', lat: 52.3122, lng: 4.9445, url: 'https://www.afaslive.nl' },
+  paradiso: { name: 'Paradiso', city: 'Amsterdam', lat: 52.3622, lng: 4.8839, url: 'https://www.paradiso.nl' },
+  melkweg: { name: 'Melkweg', city: 'Amsterdam', lat: 52.3647, lng: 4.8813, url: 'https://www.melkweg.nl' },
+  shelter: { name: 'Shelter', city: 'Amsterdam', lat: 52.3843, lng: 4.9022, url: 'https://www.iamsterdam.com/en/whats-on/calendar/nightlife/clubbing/shelter' },
+  bitterzoet: { name: 'Bitterzoet', city: 'Amsterdam', lat: 52.3777, lng: 4.8948, url: 'https://www.bitterzoet.com' },
+  patronaat: { name: 'Patronaat', city: 'Haarlem', lat: 52.3833, lng: 4.629, url: 'https://patronaat.nl' },
+  tivoli: { name: 'TivoliVredenburg', city: 'Utrecht', lat: 52.0924, lng: 5.1135, url: 'https://www.tivolivredenburg.nl' },
+  maassilo: { name: 'Maassilo', city: 'Rotterdam', lat: 51.8968, lng: 4.493, url: 'https://www.maassilo.com' },
+  effenaar: { name: 'Effenaar', city: 'Eindhoven', lat: 51.4422, lng: 5.486, url: 'https://www.effenaar.nl' },
 } satisfies Record<string, Venue>
 
 const now = new Date()
