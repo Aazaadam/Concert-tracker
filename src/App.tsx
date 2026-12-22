@@ -18,7 +18,7 @@ export function App() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [connected, setConnected] = useStored('connected', true)
   const [on, setOn] = useStored<Source[]>('sources', ['top', 'followed', 'liked', 'history'])
-  const [cityName, setCity] = useStored('city', 'Amsterdam')
+  const [cityName, setCity] = useStored('home', 'Nijmegen')
   const [radius, setRadius] = useStored('radius', 100)
   const [saved, setSaved] = useStored<string[]>('saved', [])
   const [muted, setMuted] = useStored<string[]>('muted', [])

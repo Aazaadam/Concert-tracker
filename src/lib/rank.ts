@@ -1,23 +1,20 @@
 import type { Artist, City, RankedShow, Show } from './types'
 
-/** How much this user cares about an artist, 0-100, from Spotify signals only. */
-export function affinity(a: Artist): number {
-  const played = a.topRank === null ? 0 : Math.max(20, 80 - (a.topRank - 1) * 1.2)
-  const followed = a.followed ? 10 : 0
-  const liked = Math.min(10, a.likedSongs)
-  return played + followed + liked
+/** Most played first. Follows, then liked songs, only separate equal play counts. */
+export function compareArtists(a: Artist, b: Artist): number {
+  return b.plays - a.plays || +b.followed - +a.followed || b.likedSongs - a.likedSongs
 }
 
-/** The user's own listening leads; overall popularity nudges the order. */
-export function artistScore(a: Artist): number {
-  return affinity(a) * 0.85 + a.popularity * 0.15
+/** By the most-played artist on each bill, then by how many you know, then by date. */
+function compareShows(a: RankedShow, b: RankedShow): number {
+  return compareArtists(a.artists[0], b.artists[0]) || b.artists.length - a.artists.length || +a.start - +b.start
 }
 
 export function reason(a: Artist): string {
-  if (a.topRank !== null) return `Your #${a.topRank} artist`
+  if (a.plays > 0) return `${a.plays.toLocaleString('en-GB')} ${a.plays === 1 ? 'play' : 'plays'}`
   if (a.followed) return 'You follow them'
   if (a.likedSongs > 0) return `${a.likedSongs} liked ${a.likedSongs === 1 ? 'song' : 'songs'}`
-  return 'You’ve played them'
+  return 'In your Spotify'
 }
 
 export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
@@ -36,13 +33,11 @@ export function rankShows(shows: Show[], artists: Artist[], muted: Set<string>, 
       const known = s.artistIds
         .map((id) => byId.get(id))
         .filter((a): a is Artist => !!a && !muted.has(a.id))
-        .sort((a, b) => artistScore(b) - artistScore(a))
-      // Each extra artist you know on the bill lifts the show slightly.
-      const score = known.length ? artistScore(known[0]) + Math.min(2, known.length - 1) : 0
-      return { ...s, artists: known, score, distanceKm: distanceKm(city, s.venue) }
+        .sort(compareArtists)
+      return { ...s, artists: known, distanceKm: distanceKm(city, s.venue) }
     })
     .filter((s) => s.artists.length > 0)
-    .sort((a, b) => b.score - a.score || +a.start - +b.start)
+    .sort(compareShows)
 }
 
 export type When = 'any' | 'week' | 'weekend' | 'month' | 'quarter'
@@ -61,27 +56,26 @@ export function inWindow(d: Date, when: When, now = new Date()): boolean {
   return d >= plus(friday) && d < plus(friday + 3)
 }
 
-export type Order = 'you' | 'popular' | 'soonest' | 'nearest'
+export type Order = 'plays' | 'soonest' | 'nearest'
 
 export function orderShows(shows: RankedShow[], order: Order): RankedShow[] {
-  const popularity = (s: RankedShow) => Math.max(...s.artists.map((a) => a.popularity))
   const by: Record<Order, (a: RankedShow, b: RankedShow) => number> = {
-    you: (a, b) => b.score - a.score,
-    popular: (a, b) => popularity(b) - popularity(a),
+    plays: compareShows,
     soonest: (a, b) => +a.start - +b.start,
     nearest: (a, b) => a.distanceKm - b.distanceKm,
   }
   return [...shows].sort((a, b) => by[order](a, b) || +a.start - +b.start)
 }
 
-/** One entry per artist, so a tour cannot fill the top of the bill. Festivals stay separate. */
+/** One entry per artist, led by the nearest date, so a tour cannot fill the bill. Festivals stay separate. */
 export function foldTours(shows: RankedShow[]): RankedShow[] {
-  const lead = new Map<string, RankedShow>()
+  const tours = new Map<string, RankedShow[]>()
   for (const s of shows) {
     const key = s.kind === 'festival' ? s.id : s.artists[0].id
-    const first = lead.get(key)
-    if (first) first.more!.push(s)
-    else lead.set(key, { ...s, more: [] })
+    tours.set(key, [...(tours.get(key) ?? []), s])
   }
-  return [...lead.values()]
+  return [...tours.values()].map((dates) => {
+    const [first, ...more] = orderShows(dates, 'nearest')
+    return { ...first, more }
+  })
 }

@@ -23,7 +23,7 @@ const kinds: [ShowKind | 'all', string][] = [
 export function Shows({ shows, cities, city, setCity, radius, setRadius, ...actions }: Props) {
   const [kind, setKind] = useState<ShowKind | 'all'>('all')
   const [when, setWhen] = useState<When>('any')
-  const [order, setOrder] = useState<Order>('you')
+  const [order, setOrder] = useState<Order>('plays')
   const [query, setQuery] = useState('')
 
   const q = query.trim().toLowerCase()
@@ -41,7 +41,7 @@ export function Shows({ shows, cities, city, setCity, radius, setRadius, ...acti
   const reset = () => { setKind('all'); setWhen('any'); setQuery(''); setRadius(0) }
 
   // Size only means something when the list runs from best match down.
-  const billed = order === 'you' || order === 'popular'
+  const billed = order === 'plays'
   const list = billed ? foldTours(found) : found
   const top = billed ? list.slice(0, 3) : []
   const rest = list.slice(top.length)
@@ -82,8 +82,7 @@ export function Shows({ shows, cities, city, setCity, radius, setRadius, ...acti
           <option value="quarter">Next 3 months</option>
         </select>
         <select id="order" aria-label="Order" value={order} onChange={(e) => setOrder(e.target.value as Order)}>
-          <option value="you">Favourites first</option>
-          <option value="popular">Most popular first</option>
+          <option value="plays">Most played first</option>
           <option value="soonest">Soonest first</option>
           <option value="nearest">Nearest first</option>
         </select>

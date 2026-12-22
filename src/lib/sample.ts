@@ -3,6 +3,8 @@
 import type { Artist, City, Show, ShowKind, Venue } from './types'
 
 export const cities: City[] = [
+  { name: 'Nijmegen', lat: 51.8426, lng: 5.8528 },
+  { name: 'Arnhem', lat: 51.9851, lng: 5.8987 },
   { name: 'Amsterdam', lat: 52.3702, lng: 4.8952 },
   { name: 'Rotterdam', lat: 51.9225, lng: 4.4792 },
   { name: 'Utrecht', lat: 52.0907, lng: 5.1214 },
@@ -12,33 +14,36 @@ export const cities: City[] = [
 
 const a = (
   id: string, name: string, genre: string, topRank: number | null,
-  followed: boolean, likedSongs: number, popularity: number,
-): Artist => ({ id, name, genre, topRank, followed, likedSongs, popularity })
+  followed: boolean, likedSongs: number, plays: number,
+): Artist => ({ id, name, genre, topRank, followed, likedSongs, plays })
 
 export const artists: Artist[] = [
-  a('velvet', 'Velvet Harbour', 'Indie pop', 1, true, 41, 78),
-  a('nadir', 'Nadir Sol', 'Melodic techno', 2, true, 28, 71),
-  a('okonkwo', 'Ada Okonkwo', 'Neo soul', 3, true, 33, 66),
-  a('glass', 'Glass Parade', 'Electronic', 5, true, 19, 82),
-  a('mirza', 'Mirza & The Low Tide', 'Psych rock', 7, false, 16, 44),
-  a('kestrel', 'Kestrel', 'Drum and bass', 9, true, 12, 58),
-  a('solene', 'Solène Marchetti', 'French pop', 12, true, 9, 63),
-  a('dustbowl', 'Dustbowl Choir', 'Folk', 15, false, 11, 39),
-  a('hexa', 'HEXA', 'House', 18, true, 8, 74),
-  a('tomas', 'Tomas Rei', 'Bossa nova', 23, false, 7, 35),
-  a('paperlung', 'Paper Lung', 'Post-punk', 29, false, 5, 47),
-  a('moonrakers', 'The Moonrakers', 'Indie rock', 34, true, 4, 69),
-  a('ysel', 'Ysel', 'Ambient', 41, false, 3, 28),
-  a('bigsur', 'Big Sur Motel', 'Surf rock', null, true, 6, 52),
-  a('calypso', 'Calypso Jones', 'Pop', null, true, 2, 94),
-  a('ferro', 'Ferro', 'Techno', null, true, 0, 61),
-  a('lumen', 'Lumen Kids', 'Synth pop', null, false, 3, 57),
-  a('orrin', 'Orrin Blake', 'Singer-songwriter', null, false, 1, 49),
-  a('tapes', 'Night Tapes FM', 'Lo-fi', null, false, 1, 31),
-  a('zephyrine', 'Zephyrine', 'Trance', null, false, 0, 55),
+  a('velvet', 'Velvet Harbour', 'Indie pop', 1, true, 41, 1284),
+  a('nadir', 'Nadir Sol', 'Melodic techno', 2, true, 28, 967),
+  a('okonkwo', 'Ada Okonkwo', 'Neo soul', 3, true, 33, 903),
+  a('glass', 'Glass Parade', 'Electronic', 5, true, 19, 711),
+  a('mirza', 'Mirza & The Low Tide', 'Psych rock', 7, false, 16, 588),
+  a('kestrel', 'Kestrel', 'Drum and bass', 9, true, 12, 492),
+  a('solene', 'Solène Marchetti', 'French pop', 12, true, 9, 377),
+  a('dustbowl', 'Dustbowl Choir', 'Folk', 15, false, 11, 316),
+  a('hexa', 'HEXA', 'House', 18, true, 8, 264),
+  a('tomas', 'Tomas Rei', 'Bossa nova', 23, false, 7, 198),
+  a('paperlung', 'Paper Lung', 'Post-punk', 29, false, 5, 151),
+  a('moonrakers', 'The Moonrakers', 'Indie rock', 34, true, 4, 122),
+  a('ysel', 'Ysel', 'Ambient', 41, false, 3, 94),
+  a('bigsur', 'Big Sur Motel', 'Surf rock', null, true, 6, 47),
+  a('calypso', 'Calypso Jones', 'Pop', null, true, 2, 12),
+  a('ferro', 'Ferro', 'Techno', null, true, 0, 0),
+  a('lumen', 'Lumen Kids', 'Synth pop', null, false, 3, 21),
+  a('orrin', 'Orrin Blake', 'Singer-songwriter', null, false, 1, 8),
+  a('tapes', 'Night Tapes FM', 'Lo-fi', null, false, 1, 5),
+  a('zephyrine', 'Zephyrine', 'Trance', null, false, 0, 2),
 ]
 
 const v = {
+  roosje: { name: 'Doornroosje', city: 'Nijmegen', lat: 51.844, lng: 5.853 },
+  luxor: { name: 'Luxor Live', city: 'Arnhem', lat: 51.9846, lng: 5.901 },
+  gelredome: { name: 'GelreDome', city: 'Arnhem', lat: 51.9628, lng: 5.8929 },
   ziggo: { name: 'Ziggo Dome', city: 'Amsterdam', lat: 52.3136, lng: 4.9371 },
   afas: { name: 'AFAS Live', city: 'Amsterdam', lat: 52.3122, lng: 4.9445 },
   paradiso: { name: 'Paradiso', city: 'Amsterdam', lat: 52.3622, lng: 4.8839 },
@@ -47,9 +52,7 @@ const v = {
   bitterzoet: { name: 'Bitterzoet', city: 'Amsterdam', lat: 52.3777, lng: 4.8948 },
   patronaat: { name: 'Patronaat', city: 'Haarlem', lat: 52.3833, lng: 4.629 },
   tivoli: { name: 'TivoliVredenburg', city: 'Utrecht', lat: 52.0924, lng: 5.1135 },
-  ahoy: { name: 'Rotterdam Ahoy', city: 'Rotterdam', lat: 51.8828, lng: 4.488 },
   maassilo: { name: 'Maassilo', city: 'Rotterdam', lat: 51.8968, lng: 4.493 },
-  paard: { name: 'Paard', city: 'The Hague', lat: 52.0775, lng: 4.3075 },
   effenaar: { name: 'Effenaar', city: 'Eindhoven', lat: 51.4422, lng: 5.486 },
 } satisfies Record<string, Venue>
 
@@ -68,17 +71,17 @@ const s = (
 
 export const shows: Show[] = [
   s('concert', ['velvet', 'lumen'], v.afas, 24, 20, 48),
-  s('concert', ['velvet'], v.ahoy, 26, 20, 48),
+  s('concert', ['velvet'], v.gelredome, 26, 20, 48),
   s('party', ['nadir', 'ferro'], v.shelter, 11, 23, 24, { title: 'Undertow' }),
-  s('concert', ['okonkwo'], v.paradiso, 38, 20, 32),
+  s('concert', ['okonkwo'], v.luxor, 38, 20, 32),
   s('concert', ['glass'], v.ziggo, 61, 20, 62),
-  s('concert', ['mirza', 'bigsur'], v.melkweg, 6, 20, 21),
-  s('party', ['kestrel'], v.maassilo, 18, 23, 27, { title: 'Rollers' }),
+  s('concert', ['mirza', 'bigsur'], v.roosje, 6, 20, 21),
+  s('party', ['kestrel'], v.roosje, 18, 23, 27, { title: 'Rollers' }),
   s('concert', ['solene'], v.tivoli, 45, 20, 29),
   s('concert', ['dustbowl', 'orrin'], v.patronaat, 15, 20, 19),
   s('festival', ['hexa', 'glass', 'zephyrine', 'ferro'], v.maassilo, 83, 14, 55, { title: 'Dry Dock Festival' }),
-  s('concert', ['tomas'], v.bitterzoet, 9, 20, 18),
-  s('concert', ['paperlung'], v.paard, 31, 20, 17),
+  s('concert', ['tomas'], v.luxor, 9, 20, 18),
+  s('concert', ['paperlung'], v.roosje, 31, 20, 17),
   s('concert', ['moonrakers'], v.tivoli, 52, 20, 34, { soldOut: true }),
   s('concert', ['ysel'], v.paradiso, 20, 19, 22),
   s('concert', ['bigsur'], v.effenaar, 13, 20, 16),

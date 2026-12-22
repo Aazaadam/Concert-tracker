@@ -11,10 +11,10 @@ export const fromSources = (a: Artist, on: Source[]) =>
   on.includes('history')
 
 const sources: [Source, string, string][] = [
-  ['top', 'Most played', 'Your top artists. These set the order of the bill.'],
+  ['top', 'Most played', 'Your top artists on Spotify.'],
   ['followed', 'Followed', 'Everyone you follow, even if you rarely play them.'],
   ['liked', 'Liked songs', 'Any artist with a song in your library.'],
-  ['history', 'Full listening history', 'Everyone you have ever played. Needs the history file you can request from Spotify.'],
+  ['history', 'Full listening history', 'Everyone you have ever played, with exact play counts. Needs the history file you can request from Spotify.'],
 ]
 
 interface Props {

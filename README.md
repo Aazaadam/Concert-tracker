@@ -1,7 +1,7 @@
 # Concert tracker
 
 Shows concerts, parties and festivals near you by the artists in your Spotify,
-with the ones that matter most to you at the top.
+with the ones you have played most at the top.
 
 This is the interface only. It runs on invented sample data (`src/lib/sample.ts`);
 Spotify sign-in and live listings are not connected yet.

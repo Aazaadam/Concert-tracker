@@ -8,8 +8,8 @@ export interface Artist {
   topRank: number | null
   followed: boolean
   likedSongs: number
-  /** Overall popularity, 0-100. */
-  popularity: number
+  /** Times the user has ever played this artist, replays included. Sets the ranking. */
+  plays: number
 }
 
 export interface Venue {
@@ -42,7 +42,6 @@ export interface City {
 export interface RankedShow extends Show {
   /** Artists the user knows, best match first. */
   artists: Artist[]
-  score: number
   distanceKm: number
   /** Further dates by the same artist, when folded into this one. */
   more?: RankedShow[]

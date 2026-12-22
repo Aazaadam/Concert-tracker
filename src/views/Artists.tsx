@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Artist, RankedShow } from '../lib/types'
-import { artistScore, reason } from '../lib/rank'
+import { compareArtists, reason } from '../lib/rank'
 import { dayMonth } from '../lib/format'
 import { Art } from '../components/Art'
 
@@ -18,12 +18,12 @@ export function Artists({ artists, shows, muted, onMute, onOpen }: Props) {
   const q = query.trim().toLowerCase()
   const list = artists
     .filter((a) => !q || `${a.name} ${a.genre}`.toLowerCase().includes(q))
-    .sort((a, b) => artistScore(b) - artistScore(a))
+    .sort(compareArtists)
 
   return (
     <>
       <h1>Your artists</h1>
-      <p className="lede">Everyone found in your Spotify, most important to you first. Mute an artist to hide their shows.</p>
+      <p className="lede">Everyone found in your Spotify, the ones you’ve played most first. Mute an artist to hide their shows.</p>
       <div className="filters">
         <input id="find-artist" type="search" aria-label="Search artists" placeholder="Artist or genre" value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
