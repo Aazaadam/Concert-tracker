@@ -1,12 +1,12 @@
 import data from '../data/event-sources.json'
 import type { History } from './history'
-import { matchArtists, norm } from './match'
+import { matchArtists, matchLineup, norm } from './match'
 import { compareArtists } from './rank'
 import type { Artist, Show, ShowKind } from './types'
 
 interface EventRow {
   id: string; title: string; url: string; start: string; time: string | null
-  venue: string; city: string; kind: ShowKind; priceFrom?: number
+  venue: string; city: string; kind: ShowKind; priceFrom?: number; lineup?: string
 }
 export interface MySpotify {
   readOn: string
@@ -76,7 +76,7 @@ export function buildShows(events: EventRow[], artists: Artist[]): Show[] {
     const at = places[e.city]
     if (!at) return []
     return [{
-      id: e.id, kind: e.kind, title: e.title, artistIds: matchArtists(e.title, byName, e.city),
+      id: e.id, kind: e.kind, title: e.title, artistIds: [...new Set([...matchArtists(e.title, byName, e.city), ...matchLineup(e.lineup ?? '', byName)])],
       venue: { name: e.venue, city: e.city, lat: at[0], lng: at[1] },
       start: day(e.start, e.time), noTime: !e.time, priceFrom: e.priceFrom, ticketUrl: e.url, source: { name: 'Evenitto' },
     }]

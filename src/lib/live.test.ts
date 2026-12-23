@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { strToU8, zipSync } from 'fflate'
 import { readHistory, countPlays } from './history'
 import { buildArtists, buildShows } from './live'
-import { matchArtists, norm } from './match'
+import { matchArtists, matchLineup, norm } from './match'
 // @ts-expect-error plain script without types
 import { dedupe, parse } from '../../scripts/evenitto.mjs'
 // @ts-expect-error plain script without types
@@ -26,6 +26,14 @@ describe('matching titles to artists', () => {
     'John Legend - Muse Tour', 'Muster | Nu / groove metal', 'Totoly Live Presents – TOTO', 'A Tribute to ABBA',
     'Gruppo Sportivo and Dire Straits', 'Blackbird — Fleetwood Mac: 50 Years of Rumours', 'Museum Night',
   ])('ignores %s', (title) => expect(m(title)).toEqual([]))
+})
+
+describe('line-ups', () => {
+  const block = (text: string) => `## [Loud Night](https://evenitto.com/nl/en/live-music/gigs/x1)\n\n- When: Fri 2030-01-04 20:00 (Europe/Amsterdam)\n- Where: V, Arnhem\n\n${text}`
+  it('finds artists after "line-up" only', () => {
+    expect(matchLineup(parse(block('For fans of LP. LINE-UP: Foo 22:00 | Röyksopp live'))[0].lineup, by)).toEqual(['Röyksopp'])
+    expect(parse(block('For fans of Röyksopp'))[0].lineup).toBeUndefined()
+  })
 })
 
 const row = (artist: string, ts: string, ms = 60000) => ({ ts, ms_played: ms, master_metadata_album_artist_name: artist, master_metadata_track_name: 't' })

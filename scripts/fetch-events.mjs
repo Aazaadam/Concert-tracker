@@ -4,7 +4,7 @@ import { dedupe, parse } from './evenitto.mjs'
 
 const big = ['nijmegen', 'arnhem', 'amsterdam', 'utrecht', 'rotterdam', 'eindhoven', 'den haag']
 const small = ['tilburg', 'den bosch', 'haarlem', 'deventer', 'zwolle', 'apeldoorn', 'amersfoort', 'breda', 'wageningen', 'venlo', 'leiden']
-const terms = ['live music', 'concert', 'techno party', 'festival']
+const terms = ['live music', 'concert', 'techno party', 'club night line-up', 'festival']
 
 const pad = (n) => String(n).padStart(2, '0')
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -16,6 +16,7 @@ const periods = [[0, 13], [14, 34], [35, 62], [63, 100], [101, 300]].map(([a, b]
 const jobs = [
   ...big.flatMap((city) => terms.flatMap((q) => periods.map((p) => ({ q, city, ...p })))),
   ...small.flatMap((city) => ['live music', 'concert'].map((q) => ({ q, city }))),
+  ...['festival line-up', 'dance festival', 'techno line-up'].flatMap((q) => periods.map((p) => ({ q, ...p }))),
   ...['persian concert', 'persian party', 'iranian music'].map((q) => ({ q })),
 ]
 
@@ -31,7 +32,7 @@ async function worker() {
       const { only, ...query } = job
       const res = await fetch(`https://evenitto.com/.well-known/search?${new URLSearchParams({ market: 'nl', limit: '20', ...query })}`, { signal: AbortSignal.timeout(15000) })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      events.push(...parse(await res.text()).filter((e) => !only || e.title.toLowerCase().includes(only)))
+      events.push(...parse(await res.text()).filter((e) => !only || `${e.title} ${e.lineup ?? ''}`.toLowerCase().includes(only)))
     } catch (e) {
       failed++
       console.error(`${job.q} ${job.city ?? ''}: ${e.message}`)

@@ -6,7 +6,7 @@ const SKIP_SECTIONS = new Set(['kids', 'theater', 'theatre', 'film', 'films', 'e
 
 const slug = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
-/** @returns {{id,title,url,start,time,venue,city,kind,priceFrom?}[]} */
+/** @returns {{id,title,url,start,time,venue,city,kind,priceFrom?,lineup?}[]} */
 export function parse(markdown) {
   const out = []
   for (const block of markdown.split(/^## /m).slice(1)) {
@@ -32,11 +32,14 @@ export function parse(markdown) {
     }
     const price = block.match(/^- Price: (?:(Free)|€([\d.,]+))/m)
     const late = when[2] && (when[2] >= '21:30' || when[2] < '05:00')
+    // Only names after "line-up" are playing; elsewhere they are often just comparisons.
+    const lineup = text.match(/\bline[- ]?up\b\W*([\s\S]{4,400})/i)?.[1].replace(/<[^>]*>|\s+/g, ' ').replace(/[\s\-]+$/, '')
     const kind = /\bfestival\b/i.test(title) ? 'festival'
       : /\b(party|rave|club ?night|afterparty)\b/i.test(title) || (late && /\b(dj|techno|house|trance|rave|party|club)\b/i.test(`${title} ${text}`)) ? 'party'
       : 'concert'
     out.push({
       id: url.split('/').pop(), title, url, start: when[1], time: when[2] ?? null, venue, city, kind,
+      ...(lineup && { lineup }),
       ...(price && { priceFrom: price[1] ? 0 : Number(price[2].replace(/,/g, '')) }),
     })
   }

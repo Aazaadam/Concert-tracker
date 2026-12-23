@@ -12,7 +12,7 @@ const FILLER = new Set(
 const NOT_THEM = /\b(tribute|cover(s|band)?|candlelight|music of|muziek van|songs of|performed by|played by|plays|speelt|sings|zingt|best of|story|experience|ode|homage|hommage|celebrat\w*|a night of|vs|inspired|legacy|project|affair|hits|\d+ years of|by)\b/i
 
 /** Acts that can no longer play, so a listing with their name is a cover night. */
-const GONE = new Set(['dire straits', 'abba', 'pink floyd', 'george harrison', 'otis redding', 'sam cooke', 'james carr', 'farhad mehrad', 'fereidoon foroughi', 'faramarz aslani', 'habib', 'naser abdollahi', 'ryuichi sakamoto'])
+const GONE = new Set(['dire straits', 'abba', 'pink floyd', 'george harrison', 'otis redding', 'sam cooke', 'james carr', 'farhad mehrad', 'fereidoon foroughi', 'faramarz aslani', 'habib', 'ozzy osbourne', 'robert miles', 'naser abdollahi', 'ryuichi sakamoto'])
 
 export function matchArtists(title: string, byName: Map<string, string>, city = ''): string[] {
   const hits = new Set<string>()
@@ -42,4 +42,10 @@ export function matchArtists(title: string, byName: Map<string, string>, city = 
     }
     return false
   }
+}
+
+/** Artists named anywhere in a line-up text. Short names are skipped, as they are often ordinary words. */
+export function matchLineup(lineup: string, byName: Map<string, string>): string[] {
+  const text = ` ${norm(lineup)} `
+  return [...byName].filter(([name]) => name.length > 5 && !GONE.has(name) && text.includes(` ${name} `)).map(([, id]) => id)
 }
