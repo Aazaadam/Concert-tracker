@@ -6,6 +6,8 @@ import { matchArtists, matchLineup, norm } from './match'
 // @ts-expect-error plain script without types
 import { dedupe, parse } from '../../scripts/evenitto.mjs'
 // @ts-expect-error plain script without types
+import { doornroosje, volek } from '../../scripts/sites.mjs'
+// @ts-expect-error plain script without types
 import { merge, toEvents, dedupeTickets } from '../../scripts/ticketmaster.mjs'
 // @ts-expect-error plain script without types
 import { rankListening } from '../../scripts/listening.mjs'
@@ -56,6 +58,7 @@ describe('Ticketmaster', () => {
     const out = merge([old], read(tm()))
     expect(out).toHaveLength(1)
     expect(out[0]).toMatchObject({ id: 'jb', source: 'Ticketmaster', url: 'https://www.ticketmaster.nl/event/a1' })
+    expect(merge([old, { ...old, id: 'again', title: 'James Blunt in Amsterdam' }], read(tm()))).toHaveLength(1)
     expect(merge([{ ...old, start: '2030-02-21' }], read(tm()))).toHaveLength(2)
   })
   it('knows support acts from the bill', () => {
@@ -63,6 +66,22 @@ describe('Ticketmaster', () => {
     const show = buildShows(read(tm()), artists).find((s) => s.id === 'tm-a1')
     expect(show?.artistIds).toEqual(['lp'])
     expect(show?.venue.lat).toBe(52.3138)
+  })
+})
+
+describe('programme pages', () => {
+  const dr = (n: string, d: string, more = '') => `<a href="https://www.doornroosje.nl/event/${n}/" class="x"><div class="c-program__date">${d}</div><span class="c-program__title--main">${n} &amp; co</span>${more}</a>`
+  it('reads Doornroosje, carrying the day over and marking sold-out shows', () => {
+    const out = doornroosje(`<h2 class="c-program__month">januari 2030</h2>${dr('a', '<span>zo</span><span>10</span><span>jan</span>', '<div class="c-program__status">Uitverkocht | resale tickets</div>')}${dr('b', '', '<div class="c-program__info">\n Merleyn </div>')}${dr('c', '', '<div class="c-program__status">Verplaatst</div>')}`)
+    expect(out).toHaveLength(2)
+    expect(out[0]).toMatchObject({ id: 'dr-a', title: 'a & co', start: '2030-01-10', venue: 'Doornroosje', soldOut: true, resale: true })
+    expect(out[1]).toMatchObject({ start: '2030-01-10', venue: 'Merleyn' })
+    expect(out[1].soldOut).toBeUndefined()
+  })
+  it('reads Volek, taking the town from the title', () => {
+    const card = (t: string) => `<div class="wpem-event-box-col"><a href="https://volek.events/event/x/"></a><div data-event-date="2030-03-06"></div><h3 class="wpem-heading-text">${t}</h3><span class="wpem-event-date-time-text">Saturday, March 6 2030</span> RAI Amsterdam , Netherlands</div>`
+    expect(volek(card('Concert in Family Gala in Köln'))[0]).toMatchObject({ city: 'Köln' })
+    expect(volek(card('Ebi &amp; Band Live in Amsterdam'))[0]).toMatchObject({ acts: ['Ebi', 'Band'], city: 'Amsterdam', venue: 'RAI Amsterdam', start: '2030-03-06', persian: true })
   })
 })
 
@@ -102,6 +121,10 @@ describe('real data', () => {
     const one = { years: { 2026: [['A'], ['B', 'C']] }, months: { '2026-11': ['B'] }, followed: ['D'] }
     expect(rankListening(one).map((a: { name: string; points: number }) => [a.name, a.points])).toEqual([['B', 199], ['A', 100], ['C', 50], ['D', 0]])
     expect(rankListening({ ...one, months: { ...one.months, '2026-12': ['A', 'B'] } })[0].points).toBe(295)
+  })
+  it('drops a repeat with a longer title in the same hall', () => {
+    const e = (title: string, venue = 'V') => ({ title, venue, city: 'C', start: '2030-01-01', time: null })
+    expect(dedupe([e('Kovacs in Nijmegen'), e('Kovacs'), e('Kovacs', 'W'), e('Kovacsz')])).toHaveLength(2)
   })
   it('parses nothing from an empty answer', () => expect(dedupe(parse('No events found.'))).toEqual([]))
 })

@@ -2,6 +2,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { dedupe, parse } from './evenitto.mjs'
 import { fetchTickets, merge } from './ticketmaster.mjs'
+import { sites } from './sites.mjs'
 
 const big = ['nijmegen', 'arnhem', 'amsterdam', 'utrecht', 'rotterdam', 'eindhoven', 'den haag']
 const small = ['tilburg', 'den bosch', 'haarlem', 'deventer', 'zwolle', 'apeldoorn', 'amersfoort', 'breda', 'wageningen', 'venlo', 'leiden']
@@ -43,14 +44,28 @@ async function worker() {
 }
 const total = jobs.length
 const key = process.env.TICKETMASTER_KEY?.trim()
-const [tickets] = await Promise.all([
+const before = await readFile(new URL('../public/events.json', import.meta.url), 'utf8').then((t) => JSON.parse(t).events, () => [])
+/** A site that is down keeps the shows it had last time. */
+async function visit(name) {
+  try {
+    const found = (await sites[name]()).filter((e) => e.start >= day(0))
+    if (!found.length) throw new Error('page had no shows, layout may have changed')
+    return { found, note: `${name}: ${found.length}` }
+  } catch (e) {
+    const found = before.filter((x) => x.source === name && x.start >= day(0))
+    return { found, note: `${name} FAILED (${e.message}), kept ${found.length} from last time` }
+  }
+}
+const names = Object.keys(sites)
+const [tickets, extra] = await Promise.all([
   key
     ? fetchTickets(key, mine.slice(0, 250).map((a) => a.name), periods).catch((e) => ({ events: [], error: e.message }))
     : { events: [], error: 'no TICKETMASTER_KEY set' },
+  Promise.all(names.map(visit)),
   ...Array.from({ length: 6 }, worker),
 ])
 const evenitto = dedupe(events)
-const list = merge(evenitto, tickets.events)
+const list = [tickets.events, ...extra.map((x) => x.found)].reduce(merge, evenitto)
 if (failed > total / 4 || !evenitto.length) {
   console.error('Too many searches failed; keeping the existing file.')
   process.exit(1)
@@ -60,4 +75,5 @@ await writeFile(
   `{"fetchedAt": "${now.toISOString()}", "events": [\n${list.map((e) => JSON.stringify(e)).join(',\n')}\n]}\n`,
 )
 console.log(`${list.length} shows. Evenitto: ${evenitto.length} from ${total} searches, ${failed} failed`)
+extra.forEach((x) => console.log(x.note))
 console.log(tickets.error ? `Ticketmaster skipped: ${tickets.error}` : `Ticketmaster: ${tickets.events.length} from ${tickets.calls} searches, ${tickets.failed} failed`)

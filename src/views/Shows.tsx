@@ -23,6 +23,9 @@ const kinds: [ShowKind | 'all', string][] = [
   ['all', 'All'], ['concert', 'Concerts'], ['party', 'Parties'], ['festival', 'Festivals'],
 ]
 
+type Scope = 'mine' | 'persian' | 'all'
+const scopes: [Scope, string][] = [['mine', 'My artists'], ['persian', 'Persian'], ['all', 'Everyone']]
+
 const PAGE = 40
 
 export function Shows({ shows, cities, city, setCity, radius, setRadius, live, ...actions }: Props) {
@@ -30,14 +33,14 @@ export function Shows({ shows, cities, city, setCity, radius, setRadius, live, .
   const [when, setWhen] = useState<When>('any')
   const [order, setOrder] = useState<Order>('plays')
   const [query, setQuery] = useState('')
-  const [mine, setMine] = useState(true)
+  const [scope, setScope] = useState<Scope>('mine')
   const [limit, setLimit] = useState(PAGE)
 
   const q = query.trim().toLowerCase()
   const found = orderShows(
     shows.filter(
       (s) =>
-        (!mine || s.artists.length > 0) &&
+        (scope === 'all' || (scope === 'persian' ? s.persian : s.artists.length > 0)) &&
         (kind === 'all' || s.kind === kind) &&
         (radius === 0 || s.distanceKm <= radius) &&
         inWindow(s.start, when) &&
@@ -48,7 +51,7 @@ export function Shows({ shows, cities, city, setCity, radius, setRadius, live, .
   )
   const total = found.length
   const reset = () => { setKind('all'); setWhen('any'); setQuery(''); setRadius(0) }
-  useEffect(() => setLimit(PAGE), [kind, when, order, query, mine, radius, city])
+  useEffect(() => setLimit(PAGE), [kind, when, order, query, scope, radius, city])
 
   // Size only means something when the list runs from best match down.
   const billed = order === 'plays'
@@ -81,8 +84,7 @@ export function Shows({ shows, cities, city, setCity, radius, setRadius, live, .
       <div className="filters">
         {live && (
           <div className="chips" role="group" aria-label="Whose shows">
-            <button aria-pressed={mine} onClick={() => setMine(true)}>My artists</button>
-            <button aria-pressed={!mine} onClick={() => setMine(false)}>Everyone</button>
+            {scopes.map(([id, label]) => <button key={id} aria-pressed={scope === id} onClick={() => setScope(id)}>{label}</button>)}
           </div>
         )}
         <div className="chips" role="group" aria-label="Type">
@@ -142,7 +144,7 @@ export function Shows({ shows, cities, city, setCity, radius, setRadius, live, .
       {total === 0 && (
         <div className="empty">
           <h2>No shows match</h2>
-          <p>{mine && live ? 'Try a wider distance, or look at everyone’s shows.' : 'Try a wider distance or a later date.'}</p>
+          <p>{scope === 'mine' && live ? 'Try a wider distance, or look at everyone’s shows.' : 'Try a wider distance or a later date.'}</p>
           <button className="btn" onClick={reset}>Clear filters</button>
         </div>
       )}

@@ -34,6 +34,9 @@ export interface Show {
   noTime?: boolean
   priceFrom?: number
   soldOut?: boolean
+  /** Sold out, but the venue runs its own resale. */
+  resale?: boolean
+  persian?: boolean
   /** Direct ticket page. Without one, links go to the venue's site. */
   ticketUrl?: string
   /** Where a real listing came from. */

@@ -54,5 +54,12 @@ export function dedupe(events) {
     const old = seen.get(key)
     if (!old || (old.venue === old.city && e.venue !== e.city) || (old.priceFrom === undefined && e.priceFrom !== undefined && e.venue !== e.city)) seen.set(key, e)
   }
-  return [...seen.values()].sort((a, b) => `${a.start}${a.time}`.localeCompare(`${b.start}${b.time}`))
+  // "Kovacs" and "Kovacs in Nijmegen", same night and hall: keep the short one.
+  const nights = new Map()
+  for (const e of seen.values()) {
+    const key = `${e.start}|${slug(e.city)}|${slug(e.venue)}`
+    nights.set(key, [...(nights.get(key) ?? []), e])
+  }
+  const list = [...nights.values()].flatMap((all) => all.filter((e) => !all.some((o) => o !== e && slug(e.title).startsWith(`${slug(o.title)} `))))
+  return list.sort((a, b) => `${a.start}${a.time}`.localeCompare(`${b.start}${b.time}`))
 }

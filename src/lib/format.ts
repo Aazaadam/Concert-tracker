@@ -13,7 +13,7 @@ export const km = (n: number) => (n < 1 ? 'under 1\u00a0km' : `${Math.round(n)}\
 export const kindLabel: Record<ShowKind, string> = { concert: 'Concert', party: 'Party', festival: 'Festival' }
 export const euro = (n: number) => `€${Number.isInteger(n) ? n : n.toFixed(2)}`
 export const price = (s: RankedShow) =>
-  s.soldOut ? 'Sold out' : s.priceFrom === undefined ? 'Price not listed' : `From\u00a0${euro(s.priceFrom)}`
+  s.resale ? 'Sold out, resale only' : s.soldOut ? 'Sold out' : s.priceFrom === undefined ? 'Price not listed' : `From\u00a0${euro(s.priceFrom)}`
 
-/** Where to buy: the show's own ticket page, else the venue's site. Nothing once sold out. */
-export const ticketHref = (s: RankedShow) => (s.soldOut ? undefined : (s.ticketUrl ?? s.venue.url))
+/** Where to buy: the show's own ticket page, else the venue's site. Nothing once sold out, unless there is resale. */
+export const ticketHref = (s: RankedShow) => (s.soldOut && !s.resale ? undefined : (s.ticketUrl ?? s.venue.url))

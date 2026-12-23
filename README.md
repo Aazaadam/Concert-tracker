@@ -8,7 +8,8 @@ invented samples from `src/lib/sample.ts`.
 
 - `events.json`: real shows from Evenitto's public search. `npm run events` rebuilds it
   (about 30 seconds). Set `TICKETMASTER_KEY` to add
-  Ticketmaster; without it only Evenitto is read. Ask Evenitto before making the app public.
+  Ticketmaster; without it only Evenitto is read. Programme pages of Doornroosje and
+  Volek are read too (`scripts/sites.mjs`). Ask Evenitto and those sites before making the app public.
 - `my-spotify.json`: artists read from Spotify, with the lists they came from.
   `node scripts/rank-listening.mjs lists.json` rebuilds it.
 

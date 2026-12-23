@@ -39,21 +39,23 @@ export function dedupeTickets(events) {
   return [...seen.values()]
 }
 
-/** Joins both sources. A show in both keeps its first id, so saved shows survive, and links straight to the ticket shop. */
-export function merge(evenitto, tickets) {
-  const left = [...tickets]
-  const joined = evenitto.map((e) => {
+/** Adds a source to the list. A show in both keeps its first id, so saved shows survive, and links straight to the seller or venue. */
+export function merge(list, tickets) {
+  const used = new Set()
+  const joined = list.flatMap((e) => {
     const title = ` ${slug(e.title)} `
-    const i = left.findIndex((t) => {
+    const t = tickets.find((t) => {
       if (t.start !== e.start) return false
       const halls = slug(e.venue).split(' ').filter((w) => w.length > 4)
       const place = slug(t.city) === slug(e.city) || halls.some((w) => slug(t.venue).split(' ').includes(w))
       return place && [t.title, ...(t.acts ?? [])].some((n) => title.includes(` ${slug(n)} `))
     })
-    if (i < 0) return e
-    const [t] = left.splice(i, 1)
-    return { ...e, ...t, id: e.id, priceFrom: t.priceFrom ?? e.priceFrom }
+    if (!t) return [e]
+    if (used.has(t)) return [] // the same show listed twice
+    used.add(t)
+    return [{ ...e, ...t, id: e.id, priceFrom: t.priceFrom ?? e.priceFrom }]
   })
+  const left = tickets.filter((t) => !used.has(t))
   return [...joined, ...left].sort((a, b) => `${a.start}${a.time}`.localeCompare(`${b.start}${b.time}`))
 }
 

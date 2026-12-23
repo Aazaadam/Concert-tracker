@@ -69,7 +69,7 @@ export function ShowDialog({ show, others, saved, onSave, onOpen, onClose }: Pro
           <div className="actions">
             {href && (
               <a className="btn" href={href} target="_blank" rel="noreferrer">
-                {show.source ? `Tickets on ${show.source.name}` : show.ticketUrl ? 'Get tickets' : `Tickets at ${show.venue.name}`}
+                {show.resale ? `Resale at ${show.source?.name}` : show.source ? `Tickets on ${show.source.name}` : show.ticketUrl ? 'Get tickets' : `Tickets at ${show.venue.name}`}
               </a>
             )}
             <button className="btn quiet" aria-pressed={saved} onClick={onSave}>{saved ? 'Saved' : 'Save show'}</button>

@@ -8,7 +8,7 @@ interface EventRow {
   id: string; title: string; url: string; start: string; time: string | null
   venue: string; city: string; kind: ShowKind; priceFrom?: number; lineup?: string
   /** Set by Ticketmaster, which knows the exact spot and who is playing. */
-  lat?: number; lng?: number; acts?: string[]; source?: string
+  lat?: number; lng?: number; acts?: string[]; source?: string; soldOut?: boolean; resale?: boolean; persian?: boolean
 }
 export interface MySpotify {
   readOn: string
@@ -41,6 +41,7 @@ const places: Record<string, [number, number]> = {
   Nürnberg: [49.4521, 11.0767], Bonn: [50.7374, 7.0982], Bochum: [51.4818, 7.2162], Trier: [49.75, 6.6371], Neuss: [51.2042, 6.6879],
   Hagen: [51.3671, 7.4633], Witten: [51.4437, 7.3529], Hilden: [51.1714, 6.9393], Oostende: [51.2154, 2.9287], Brugge: [51.2093, 3.2247],
   Brussel: [50.8503, 4.3517], Vorst: [50.8117, 4.3183], Forest: [50.8117, 4.3183], Elsene: [50.8333, 4.3667], Deurne: [51.2211, 4.4656],
+  Wuppertal: [51.2562, 7.1508], Hürth: [50.8778, 6.8761], Offenbach: [50.0956, 8.7761],
   Hamburg: [53.5511, 9.9937], Hannover: [52.3759, 9.732], Münster: [51.9607, 7.6261], Köln: [50.9375, 6.9603], Cologne: [50.9375, 6.9603],
   Düsseldorf: [51.2277, 6.7735], Essen: [51.4556, 7.0116], Dortmund: [51.5136, 7.4653], Oberhausen: [51.4963, 6.8638],
   Berlin: [52.52, 13.405], München: [48.1372, 11.5755], Munich: [48.1372, 11.5755], Frankfurt: [50.1109, 8.6821], Mainz: [49.9929, 8.2473],
@@ -48,6 +49,8 @@ const places: Record<string, [number, number]> = {
   Gent: [51.0543, 3.7174], Bruxelles: [50.8503, 4.3517], Brussels: [50.8503, 4.3517], Antwerpen: [51.2194, 4.4025], Antwerp: [51.2194, 4.4025],
   Paris: [48.8566, 2.3522], London: [51.5074, -0.1278],
 }
+
+const PERSIAN = /\b(persian|persisch\w*|perzisch\w*|iranian|iraans\w*|nowruz|norooz|yalda)\b/i
 
 function day(d: string, time: string | null): Date {
   const [y, m, n] = d.split('-').map(Number)
@@ -81,7 +84,8 @@ export function buildShows(events: EventRow[], artists: Artist[]): Show[] {
     return [{
       id: e.id, kind: e.kind, title: e.title, artistIds: [...new Set([...acts, ...matchArtists(e.title, byName, e.city), ...matchLineup(e.lineup ?? '', byName)])],
       venue: { name: e.venue, city: e.city, lat: at[0], lng: at[1] },
-      start: day(e.start, e.time), noTime: !e.time, priceFrom: e.priceFrom, ticketUrl: e.url, source: { name: e.source ?? 'Evenitto' },
+      start: day(e.start, e.time), noTime: !e.time, priceFrom: e.priceFrom, ticketUrl: e.url, source: { name: e.source ?? 'Evenitto' }, soldOut: e.soldOut, resale: e.resale,
+      persian: e.persian || PERSIAN.test(e.title),
     }]
   })
   // The hand-collected list, except where the same act is already listed that day.
@@ -93,7 +97,7 @@ export function buildShows(events: EventRow[], artists: Artist[]): Show[] {
     if (!src || !at || dup) continue
     shows.push({
       id: `list-${e.date}-${src.id}`, kind: /\bparty\b/i.test(`${e.title} ${e.venue}`) ? 'party' : 'concert',
-      title: e.title, artistIds: matchArtists(e.title, byName, e.city),
+      title: e.title, persian: src.category === 'persian', artistIds: matchArtists(e.title, byName, e.city),
       venue: { name: e.venue, city: e.city, lat: at[0], lng: at[1] },
       start: day(e.date, null), noTime: true, ticketUrl: src.url, source: { name: src.name, trust: src.trustpilot },
     })
