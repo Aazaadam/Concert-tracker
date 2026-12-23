@@ -1,6 +1,7 @@
 // Collects upcoming shows into public/events.json. Run: npm run events
 import { readFile, writeFile } from 'node:fs/promises'
 import { dedupe, parse } from './evenitto.mjs'
+import { fetchTickets, merge } from './ticketmaster.mjs'
 
 const big = ['nijmegen', 'arnhem', 'amsterdam', 'utrecht', 'rotterdam', 'eindhoven', 'den haag']
 const small = ['tilburg', 'den bosch', 'haarlem', 'deventer', 'zwolle', 'apeldoorn', 'amersfoort', 'breda', 'wageningen', 'venlo', 'leiden']
@@ -41,9 +42,16 @@ async function worker() {
   }
 }
 const total = jobs.length
-await Promise.all(Array.from({ length: 6 }, worker))
-const list = dedupe(events)
-if (failed > total / 4 || !list.length) {
+const key = process.env.TICKETMASTER_KEY?.trim()
+const [tickets] = await Promise.all([
+  key
+    ? fetchTickets(key, mine.slice(0, 250).map((a) => a.name), periods).catch((e) => ({ events: [], error: e.message }))
+    : { events: [], error: 'no TICKETMASTER_KEY set' },
+  ...Array.from({ length: 6 }, worker),
+])
+const evenitto = dedupe(events)
+const list = merge(evenitto, tickets.events)
+if (failed > total / 4 || !evenitto.length) {
   console.error('Too many searches failed; keeping the existing file.')
   process.exit(1)
 }
@@ -51,4 +59,5 @@ await writeFile(
   new URL('../public/events.json', import.meta.url),
   `{"fetchedAt": "${now.toISOString()}", "events": [\n${list.map((e) => JSON.stringify(e)).join(',\n')}\n]}\n`,
 )
-console.log(`${list.length} shows from ${total} searches, ${failed} failed`)
+console.log(`${list.length} shows. Evenitto: ${evenitto.length} from ${total} searches, ${failed} failed`)
+console.log(tickets.error ? `Ticketmaster skipped: ${tickets.error}` : `Ticketmaster: ${tickets.events.length} from ${tickets.calls} searches, ${tickets.failed} failed`)

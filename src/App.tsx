@@ -79,7 +79,7 @@ function Main({ live }: { live: Live | null }) {
       </main>
       <footer>
         {live
-          ? `Listings from Evenitto and your own list, checked ${dayMonth(live.fetchedAt)}. Distances run to the middle of each city. Check the date with the venue before you travel.`
+          ? `Listings from ${live.events.some((e) => e.source) ? 'Ticketmaster, Evenitto' : 'Evenitto'} and your own list, checked ${dayMonth(live.fetchedAt)}. Distances are approximate. Check the date with the venue before you travel.`
           : 'Preview: artists, shows and prices are invented, and ticket links open the venue’s website.'}
       </footer>
       {open && (

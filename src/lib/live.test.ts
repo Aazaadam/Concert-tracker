@@ -6,6 +6,8 @@ import { matchArtists, matchLineup, norm } from './match'
 // @ts-expect-error plain script without types
 import { dedupe, parse } from '../../scripts/evenitto.mjs'
 // @ts-expect-error plain script without types
+import { merge, toEvents, dedupeTickets } from '../../scripts/ticketmaster.mjs'
+// @ts-expect-error plain script without types
 import { rankListening } from '../../scripts/listening.mjs'
 
 const names = ['Muse', 'Nu', 'LP', 'TOTO', 'Iron & Wine', 'Röyksopp', 'Argy', 'Dire Straits', 'Fleetwood Mac', 'Charlie Cunningham', 'Kevin de Vries', 'The Gathering', 'ABBA', 'James Blunt']
@@ -33,6 +35,34 @@ describe('line-ups', () => {
   it('finds artists after "line-up" only', () => {
     expect(matchLineup(parse(block('For fans of LP. LINE-UP: Foo 22:00 | Röyksopp live'))[0].lineup, by)).toEqual(['Röyksopp'])
     expect(parse(block('For fans of Röyksopp'))[0].lineup).toBeUndefined()
+  })
+})
+
+describe('Ticketmaster', () => {
+  const tm = (p = {}) => ({
+    id: 'a1', name: 'James Blunt: Airplane Mode', url: 'https://www.ticketmaster.nl/event/a1',
+    dates: { start: { localDate: '2030-02-20', localTime: '20:00:00' }, status: { code: 'onsale' } }, priceRanges: [{ min: 45.5 }],
+    _embedded: { venues: [{ name: 'Ziggo Dome', city: { name: 'Amsterdam' }, location: { latitude: '52.3138', longitude: '4.9372' } }], attractions: [{ name: 'James Blunt' }, { name: 'LP' }] }, ...p,
+  })
+  const read = (...events: object[]) => toEvents({ _embedded: { events } })
+  const old = { id: 'jb', title: 'James Blunt — Airplane Mode Tour', url: 'https://evenitto.com/x', start: '2030-02-20', time: '20:00', venue: 'Ziggo Dome', city: 'Amsterdam', kind: 'concert' as const, priceFrom: 45 }
+  it('reads shows, leaving out cancelled ones and extras', () => {
+    expect(read(tm(), tm({ name: 'James Blunt VIP Package' }), tm({ dates: { start: { localDate: '2030-02-20' }, status: { code: 'cancelled' } } }))).toHaveLength(1)
+    expect(read(tm())[0]).toMatchObject({ id: 'tm-a1', time: '20:00', lat: 52.3138, priceFrom: 45.5, acts: ['James Blunt', 'LP'] })
+    expect(toEvents({ page: { totalElements: 0 } })).toEqual([])
+  })
+  it('keeps one entry per night', () => expect(dedupeTickets(read(tm(), tm({ id: 'a2', name: 'James Blunt' }))).map((e: { title: string }) => e.title)).toEqual(['James Blunt']))
+  it('joins a show listed in both places, keeping the saved id', () => {
+    const out = merge([old], read(tm()))
+    expect(out).toHaveLength(1)
+    expect(out[0]).toMatchObject({ id: 'jb', source: 'Ticketmaster', url: 'https://www.ticketmaster.nl/event/a1' })
+    expect(merge([{ ...old, start: '2030-02-21' }], read(tm()))).toHaveLength(2)
+  })
+  it('knows support acts from the bill', () => {
+    const artists = buildArtists({ readOn: '', artists: [{ name: 'LP', points: 1, followed: true }] }, null)
+    const show = buildShows(read(tm()), artists).find((s) => s.id === 'tm-a1')
+    expect(show?.artistIds).toEqual(['lp'])
+    expect(show?.venue.lat).toBe(52.3138)
   })
 })
 
