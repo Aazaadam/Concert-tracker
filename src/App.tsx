@@ -6,6 +6,7 @@ import { dayMonth } from './lib/format'
 import { Offline, Setup } from './views/Setup'
 import { Listening } from './views/Listening'
 import { rankShows } from './lib/rank'
+import { loadNewest } from './lib/newest'
 import { useStored } from './lib/useStored'
 import { ShowDialog } from './components/ShowDialog'
 import { Shows } from './views/Shows'
@@ -22,11 +23,16 @@ const flip = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !
 export function App() {
   const [live, setLive] = useState<Awaited<ReturnType<typeof loadLive>> | undefined>()
   useEffect(() => { loadLive().then(setLive) }, [])
-  // A Home Screen app can stay open for days: start fresh when it is opened again after half a day.
+  // A Home Screen app can stay open for days: look for a newer version, and reload for new shows after half a day.
   useEffect(() => {
+    loadNewest()
     if (!matchMedia('(display-mode: standalone)').matches) return
     const since = Date.now()
-    const back = () => { if (!document.hidden && navigator.onLine && Date.now() - since > 12 * 36e5) location.reload() }
+    const back = () => {
+      if (document.hidden || !navigator.onLine) return
+      if (Date.now() - since > 12 * 36e5) location.reload()
+      else loadNewest()
+    }
     document.addEventListener('visibilitychange', back)
     return () => document.removeEventListener('visibilitychange', back)
   }, [])
