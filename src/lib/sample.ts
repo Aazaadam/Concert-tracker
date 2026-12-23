@@ -10,6 +10,8 @@ export const cities: City[] = [
   { name: 'Utrecht', lat: 52.0907, lng: 5.1214 },
   { name: 'The Hague', lat: 52.0705, lng: 4.3007 },
   { name: 'Eindhoven', lat: 51.4416, lng: 5.4697 },
+  { name: 'Düsseldorf', lat: 51.2277, lng: 6.7735 },
+  { name: 'Cologne', lat: 50.9375, lng: 6.9603 },
 ]
 
 const a = (

@@ -4,7 +4,7 @@ import { dedupe, parse } from './evenitto.mjs'
 import { fetchTickets, merge } from './ticketmaster.mjs'
 import { sites } from './sites.mjs'
 
-const big = ['nijmegen', 'arnhem', 'amsterdam', 'utrecht', 'rotterdam', 'eindhoven', 'den haag']
+const big = ['nijmegen', 'arnhem', 'amsterdam', 'utrecht', 'rotterdam', 'eindhoven', 'den haag', 'düsseldorf', 'köln', 'cologne']
 const small = ['tilburg', 'den bosch', 'haarlem', 'deventer', 'zwolle', 'apeldoorn', 'amersfoort', 'breda', 'wageningen', 'venlo', 'leiden']
 const terms = ['live music', 'concert', 'techno party', 'club night line-up', 'festival']
 
@@ -34,7 +34,8 @@ async function worker() {
       const { only, ...query } = job
       const res = await fetch(`https://evenitto.com/.well-known/search?${new URLSearchParams({ market: 'nl', limit: '20', ...query })}`, { signal: AbortSignal.timeout(15000) })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      events.push(...parse(await res.text()).filter((e) => !only || `${e.title} ${e.lineup ?? ''}`.toLowerCase().includes(only)))
+      // Cologne goes by three names; one spelling lets repeats be found.
+      events.push(...parse(await res.text()).map((e) => (['Cologne', 'Keulen'].includes(e.city) ? { ...e, city: 'Köln' } : e)).filter((e) => !only || `${e.title} ${e.lineup ?? ''}`.toLowerCase().includes(only)))
     } catch (e) {
       failed++
       console.error(`${job.q} ${job.city ?? ''}: ${e.message}`)

@@ -43,6 +43,8 @@ const places: Record<string, [number, number]> = {
   Nürnberg: [49.4521, 11.0767], Bonn: [50.7374, 7.0982], Bochum: [51.4818, 7.2162], Trier: [49.75, 6.6371], Neuss: [51.2042, 6.6879],
   Hagen: [51.3671, 7.4633], Witten: [51.4437, 7.3529], Hilden: [51.1714, 6.9393], Oostende: [51.2154, 2.9287], Brugge: [51.2093, 3.2247],
   Brussel: [50.8503, 4.3517], Vorst: [50.8117, 4.3183], Forest: [50.8117, 4.3183], Elsene: [50.8333, 4.3667], Deurne: [51.2211, 4.4656],
+  Aachen: [50.7753, 6.0839], Osnabrück: [52.2799, 8.0472], 'Übach-Palenberg': [50.9167, 6.1167], Genk: [50.9655, 5.5004], Leuven: [50.8798, 4.7005],
+  Elst: [51.9198, 5.8419], Venray: [51.5267, 5.9747], Best: [51.5075, 5.3903], Rijswijk: [52.0368, 4.3252], Alkmaar: [52.6324, 4.7534],
   Wuppertal: [51.2562, 7.1508], Hürth: [50.8778, 6.8761], Offenbach: [50.0956, 8.7761],
   Hamburg: [53.5511, 9.9937], Hannover: [52.3759, 9.732], Münster: [51.9607, 7.6261], Köln: [50.9375, 6.9603], Cologne: [50.9375, 6.9603],
   Düsseldorf: [51.2277, 6.7735], Essen: [51.4556, 7.0116], Dortmund: [51.5136, 7.4653], Oberhausen: [51.4963, 6.8638],
@@ -109,9 +111,10 @@ export function buildShows(events: EventRow[], artists: Artist[]): Show[] {
 
 type Loaded = Live | { code: string } | 'offline' | null
 
-/** Private hosting has the plain files beside the page. The public website has only the locked one. */
+/** Always asks the server for the newest lists: GitHub Pages lets browsers keep a copy for 10 minutes.
+ * Private hosting has the plain files beside the page. The public website has only the locked one. */
 export async function loadLive(): Promise<Loaded> {
-  const get = (f: string) => fetch(f).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+  const get = (f: string) => fetch(f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
   const live = (d: { fetchedAt: string; events: EventRow[] }, spotify: Live['spotify']): Live => ({ fetchedAt: new Date(d.fetchedAt), events: d.events, spotify })
   const [ev, spotify] = await Promise.all([get('./events.json'), get('./my-spotify.json')])
   if (ev?.events) return live(ev, spotify)
