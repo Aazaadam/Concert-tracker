@@ -1,3 +1,5 @@
+import { deviceKeys } from './device'
+import { codeOf, unseal } from './seal'
 import data from '../data/event-sources.json'
 import type { History } from './history'
 import { matchArtists, matchLineup, norm } from './match'
@@ -105,9 +107,22 @@ export function buildShows(events: EventRow[], artists: Artist[]): Show[] {
   return shows
 }
 
-/** Both files sit beside the page. Without listings the app falls back to its samples. */
-export async function loadLive(): Promise<Live | null> {
+type Loaded = Live | { code: string } | 'offline' | null
+
+/** Private hosting has the plain files beside the page. The public website has only the locked one. */
+export async function loadLive(): Promise<Loaded> {
   const get = (f: string) => fetch(f).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+  const live = (d: { fetchedAt: string; events: EventRow[] }, spotify: Live['spotify']): Live => ({ fetchedAt: new Date(d.fetchedAt), events: d.events, spotify })
   const [ev, spotify] = await Promise.all([get('./events.json'), get('./my-spotify.json')])
-  return ev?.events ? { fetchedAt: new Date(ev.fetchedAt), events: ev.events, spotify } : null
+  if (ev?.events) return live(ev, spotify)
+  if (import.meta.env.DEV) return null
+  const box = await get('./sealed.json')
+  if (!box) return 'offline'
+  try {
+    const keys = await deviceKeys()
+    const data = await unseal(box, keys) as { fetchedAt: string; events: EventRow[]; spotify: Live['spotify'] } | null
+    return data ? live(data, data.spotify) : { code: await codeOf(keys.publicKey) }
+  } catch {
+    return 'offline'
+  }
 }

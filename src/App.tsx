@@ -3,6 +3,7 @@ import { artists as allArtists, cities, shows as allShows } from './lib/sample'
 import { buildArtists, buildShows, loadLive, type Live } from './lib/live'
 import type { History } from './lib/history'
 import { dayMonth } from './lib/format'
+import { Offline, Setup } from './views/Setup'
 import { Listening } from './views/Listening'
 import { rankShows } from './lib/rank'
 import { useStored } from './lib/useStored'
@@ -19,8 +20,18 @@ const flip = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !
 
 /** Waits for the real listings, so invented samples never flash up first. */
 export function App() {
-  const [live, setLive] = useState<Live | null | undefined>()
+  const [live, setLive] = useState<Awaited<ReturnType<typeof loadLive>> | undefined>()
   useEffect(() => { loadLive().then(setLive) }, [])
+  // A Home Screen app can stay open for days: start fresh when it is opened again after half a day.
+  useEffect(() => {
+    if (!matchMedia('(display-mode: standalone)').matches) return
+    const since = Date.now()
+    const back = () => { if (!document.hidden && navigator.onLine && Date.now() - since > 12 * 36e5) location.reload() }
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [])
+  if (live === 'offline') return <Offline />
+  if (live && 'code' in live) return <Setup code={live.code} />
   return live === undefined ? null : <Main live={live} />
 }
 

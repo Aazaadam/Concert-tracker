@@ -13,6 +13,13 @@ invented samples from `src/lib/sample.ts`.
 - `my-spotify.json`: artists read from Spotify, with the lists they came from.
   `node scripts/rank-listening.mjs lists.json` rebuilds it.
 
+## The website
+
+Pushing to `main` puts the app on GitHub Pages (Settings, Pages, Source: GitHub Actions).
+The site is public, so it never gets the two files above. It gets `public/sealed.json`: both
+lists, encrypted for the devices in `devices.json`. A new device shows a code on its first
+visit. Add it to `devices.json` as `{ "name": "...", "code": "..." }` and run `npm run seal`.
+
 Spotify shares no lifetime play counts, so the order is estimated from yearly top songs
 and each month's top artists. Adding the "extended streaming history" file on the Spotify
 screen replaces the estimate with exact counts; that file is read in the browser only.

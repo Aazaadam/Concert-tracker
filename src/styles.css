@@ -167,3 +167,8 @@ body:has(dialog[open]) { overflow: hidden }
 .exact .btn { position: relative; cursor: pointer }
 .exact input { position: absolute; inset: 0; opacity: 0; cursor: pointer }
 .exact .btn:focus-within { outline: 3px solid var(--hot); outline-offset: 3px }
+
+.setup { padding-top: max(24px, env(safe-area-inset-top)) }
+.setup h1 { margin-top: 24px }
+.setup code { display: block; max-width: 60ch; margin-block: 24px; padding: 16px; background: var(--pale); overflow-wrap: anywhere; font: 16px/1.5 ui-monospace, monospace; user-select: all; -webkit-user-select: all }
+.setup .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-block: 24px }
