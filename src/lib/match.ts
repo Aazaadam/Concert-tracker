@@ -19,7 +19,7 @@ export function matchArtists(title: string, byName: Map<string, string>, city = 
   if (NOT_THEM.test(title)) return []
   // "&" and "and" may join two acts or sit inside one name, so whole pieces are tried first.
   const words = norm(title).split(' ')
-  title.split(/\s*(?:[,+|/:•()[\]–—]|\s-\s|\bw\/|\bft\.?|\bfeat\.?|\bx\b|\bsupport\b|\binvites\b|\bpresents\b)\s*/i).forEach((piece, i) => {
+  title.split(/\s*(?:[,+|/:•·()[\]–—]|\s-\s|\bw\/|\bft\.?|\bfeat\.?|\bx\b|\bsupport\b|\binvites\b|\bpresents\b)\s*/i).forEach((piece, i) => {
     if (i && /\btour\b/i.test(piece)) return // "John Legend - Muse Tour"
     // Very short names are too often ordinary words, so they must open the title.
     if (!add(piece, i ? 4 : 2)) piece.split(/\s*&\s*|\sand\s|\sen\s/i).forEach((p) => add(p, 4))

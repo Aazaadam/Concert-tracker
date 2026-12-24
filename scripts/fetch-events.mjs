@@ -2,6 +2,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { dedupe, parse } from './evenitto.mjs'
 import { fetchTickets, merge } from './ticketmaster.mjs'
+import { recheck } from './recheck.mjs'
 import { sites } from './sites.mjs'
 
 const big = ['nijmegen', 'arnhem', 'amsterdam', 'utrecht', 'rotterdam', 'eindhoven', 'den haag', 'düsseldorf', 'köln', 'cologne']
@@ -26,16 +27,20 @@ const jobs = [
 const mine = await readFile(new URL('../public/my-spotify.json', import.meta.url), 'utf8').then((t) => JSON.parse(t).artists, () => [])
 jobs.push(...mine.slice(0, 250).map((a) => ({ q: a.name, only: a.name.toLowerCase() })))
 
+async function search(query) {
+  const res = await fetch(`https://evenitto.com/.well-known/search?${new URLSearchParams({ market: 'nl', limit: '20', ...query })}`, { signal: AbortSignal.timeout(15000) })
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  // Cologne goes by three names; one spelling lets repeats be found.
+  return parse(await res.text()).map((e) => (['Cologne', 'Keulen'].includes(e.city) ? { ...e, city: 'Köln' } : e))
+}
+
 const events = []
 let failed = 0
 async function worker() {
   for (let job; (job = jobs.shift()); ) {
     try {
       const { only, ...query } = job
-      const res = await fetch(`https://evenitto.com/.well-known/search?${new URLSearchParams({ market: 'nl', limit: '20', ...query })}`, { signal: AbortSignal.timeout(15000) })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      // Cologne goes by three names; one spelling lets repeats be found.
-      events.push(...parse(await res.text()).map((e) => (['Cologne', 'Keulen'].includes(e.city) ? { ...e, city: 'Köln' } : e)).filter((e) => !only || `${e.title} ${e.lineup ?? ''}`.toLowerCase().includes(only)))
+      events.push(...(await search(query)).filter((e) => !only || `${e.title} ${e.lineup ?? ''}`.toLowerCase().includes(only)))
     } catch (e) {
       failed++
       console.error(`${job.q} ${job.city ?? ''}: ${e.message}`)
@@ -66,15 +71,20 @@ const [tickets, extra] = await Promise.all([
   ...Array.from({ length: 6 }, worker),
 ])
 const evenitto = dedupe(events)
-const list = [tickets.events, ...extra.map((x) => x.found)].reduce(merge, evenitto)
 if (failed > total / 4 || !evenitto.length) {
   console.error('Too many searches failed; keeping the existing file.')
   process.exit(1)
 }
+const listed = [tickets.events, ...extra.map((x) => x.found)].reduce(merge, evenitto)
+const { back, gone } = await recheck(before, listed, mine.map((a) => a.name), day(0), (q, city) => search({ q, city: city.toLowerCase() }))
+const list = [...listed, ...back].sort((a, b) => a.start.localeCompare(b.start))
 await writeFile(
   new URL('../public/events.json', import.meta.url),
   `{"fetchedAt": "${now.toISOString()}", "events": [\n${list.map((e) => JSON.stringify(e)).join(',\n')}\n]}\n`,
 )
 console.log(`${list.length} shows. Evenitto: ${evenitto.length} from ${total} searches, ${failed} failed`)
+const brief = (l) => l.map((e) => `${e.title}, ${e.city} ${e.start}`).join('; ')
+if (back.length) console.log(`Looked up again and kept: ${brief(back)}`)
+if (gone.length) console.log(`No longer listed: ${brief(gone)}`)
 extra.forEach((x) => console.log(x.note))
 console.log(tickets.error ? `Ticketmaster skipped: ${tickets.error}` : `Ticketmaster: ${tickets.events.length} from ${tickets.calls} searches, ${tickets.failed} failed`)

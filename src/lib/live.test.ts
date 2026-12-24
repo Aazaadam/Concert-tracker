@@ -6,6 +6,8 @@ import { matchArtists, matchLineup, norm } from './match'
 // @ts-expect-error plain script without types
 import { dedupe, parse } from '../../scripts/evenitto.mjs'
 // @ts-expect-error plain script without types
+import { recheck } from '../../scripts/recheck.mjs'
+// @ts-expect-error plain script without types
 import { doornroosje, volek } from '../../scripts/sites.mjs'
 // @ts-expect-error plain script without types
 import { merge, toEvents, dedupeTickets } from '../../scripts/ticketmaster.mjs'
@@ -82,6 +84,26 @@ describe('programme pages', () => {
     const card = (t: string) => `<div class="wpem-event-box-col"><a href="https://volek.events/event/x/"></a><div data-event-date="2030-03-06"></div><h3 class="wpem-heading-text">${t}</h3><span class="wpem-event-date-time-text">Saturday, March 6 2030</span> RAI Amsterdam , Netherlands</div>`
     expect(volek(card('Concert in Family Gala in Köln'))[0]).toMatchObject({ city: 'Köln' })
     expect(volek(card('Ebi &amp; Band Live in Amsterdam'))[0]).toMatchObject({ acts: ['Ebi', 'Band'], city: 'Amsterdam', venue: 'RAI Amsterdam', start: '2030-03-06', persian: true })
+  })
+})
+
+describe('looking up shows that dropped out', () => {
+  const e = (id: string, title: string, start = '2030-03-13', more = {}) => ({ id, title, start, city: 'Köln', venue: 'Arena', ...more })
+  const run = (before: object[], found: object[], search: () => Promise<object[]>) => recheck(before, found, ['Teddy Swims'], '2030-01-01', search)
+  const old = e('old', 'Teddy Swims')
+  it('keeps one that is still listed on another page, with its id', async () => {
+    const out = await run([old], [], async () => [e('other', 'Teddy Swims', '2030-03-10'), e('new', 'Teddy Swims · The UGLY Tour', '2030-03-13', { url: 'new' })])
+    expect(out).toMatchObject({ back: [{ id: 'old', url: 'new' }], gone: [] })
+  })
+  it('drops one that is really gone, and keeps it when the check fails', async () => {
+    expect(await run([old], [], async () => [])).toMatchObject({ back: [], gone: [{ id: 'old' }] })
+    expect(await run([old], [], async () => { throw new Error() })).toMatchObject({ back: [old], gone: [] })
+  })
+  it('asks only for missing future shows by the user\u2019s artists', async () => {
+    let asked = 0
+    const before = [old, e('past', 'Teddy Swims', '2029-01-01'), e('x', 'Someone Else'), e('v', 'Teddy Swims', '2030-05-01', { source: 'Doornroosje' })]
+    expect(await run(before, [e('new', 'Teddy Swims: Tour')], async () => { asked++; return [] })).toEqual({ back: [], gone: [] })
+    expect(asked).toBe(0)
   })
 })
 
