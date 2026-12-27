@@ -11,8 +11,8 @@ function compareShows(a: RankedShow, b: RankedShow): number {
   return compareArtists(a.artists[0], b.artists[0]) || b.artists.length - a.artists.length || +a.start - +b.start
 }
 
+/** The place in the ranking, never the play count behind it. */
 export function reason(a: Artist): string {
-  if (a.plays > 0) return `${a.plays.toLocaleString('en-GB')} ${a.plays === 1 ? 'play' : 'plays'}`
   if (a.topRank !== null) return `Your #${a.topRank} artist`
   if (a.followed) return 'You follow them'
   if (a.likedSongs > 0) return `${a.likedSongs} liked ${a.likedSongs === 1 ? 'song' : 'songs'}`

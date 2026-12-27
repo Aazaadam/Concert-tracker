@@ -37,10 +37,12 @@ export function Artists({ artists, shows, muted, estimated, onMute, onOpen }: Pr
             .sort((x, y) => +x.start - +y.start)[0]
           return (
             <li key={a.id} className={off ? 'off' : ''}>
+              <b className="place">{a.topRank ?? '–'}</b>
               <Art seed={a.id} />
               <div className="who">
                 <h3>{a.name}</h3>
-                <p>{reason(a)}{a.genre && ` · ${a.genre}`}</p>
+                {a.topRank === null && <p>{reason(a)}</p>}
+                {a.genre && <p>{a.genre}</p>}
               </div>
               <p className="why">
                 {next && !off
