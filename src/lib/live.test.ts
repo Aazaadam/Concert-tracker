@@ -8,7 +8,7 @@ import { dedupe, parse } from '../../scripts/evenitto.mjs'
 // @ts-expect-error plain script without types
 import { recheck } from '../../scripts/recheck.mjs'
 // @ts-expect-error plain script without types
-import { doornroosje, volek } from '../../scripts/sites.mjs'
+import { doornroosje, shareImage, volek } from '../../scripts/sites.mjs'
 // @ts-expect-error plain script without types
 import { merge, toEvents, dedupeTickets } from '../../scripts/ticketmaster.mjs'
 // @ts-expect-error plain script without types
@@ -104,6 +104,18 @@ describe('looking up shows that dropped out', () => {
     const before = [old, e('past', 'Teddy Swims', '2029-01-01'), e('x', 'Someone Else'), e('v', 'Teddy Swims', '2030-05-01', { source: 'Doornroosje' })]
     expect(await run(before, [e('new', 'Teddy Swims: Tour')], async () => { asked++; return [] })).toEqual({ back: [], gone: [] })
     expect(asked).toBe(0)
+  })
+})
+
+describe('pictures', () => {
+  it('uses the site\u2019s own picture, or the one Evenitto keeps for a listing', () => {
+    const e = { id: 'a', title: 'X', start: '2030-01-01', time: null, venue: 'V', city: 'Nijmegen', kind: 'concert' as const }
+    const image = (more: object) => buildShows([{ ...e, url: 'https://evenitto.com/nl/en/live-music/gigs/x-1', ...more }], [])[0].image
+    expect(image({})).toBe('https://evenitto.com/api/listings/x-1/image.webp')
+    expect(image({ image: 'https://a.nl/b.jpg' })).toBe('https://a.nl/b.jpg')
+    expect(image({ image: 'http://a.nl/b.jpg' })).toBeUndefined()
+    expect(image({ url: 'https://other.nl/x' })).toBeUndefined()
+    expect(shareImage('<meta property="og:image" content="https://a.nl/b.jpg?x=1&amp;y=2" />')).toBe('https://a.nl/b.jpg?x=1&y=2')
   })
 })
 

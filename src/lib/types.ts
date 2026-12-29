@@ -37,6 +37,8 @@ export interface Show {
   /** Sold out, but the venue runs its own resale. */
   resale?: boolean
   persian?: boolean
+  /** Address of the event's picture on the site it came from. */
+  image?: string
   /** Direct ticket page. Without one, links go to the venue's site. */
   ticketUrl?: string
   /** Where a real listing came from. */

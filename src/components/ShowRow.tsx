@@ -2,6 +2,7 @@ import type { RankedShow } from '../lib/types'
 import { norm } from '../lib/match'
 import { dayMonth, km, kindLabel, weekday } from '../lib/format'
 import { reason } from '../lib/rank'
+import { Picture } from './Art'
 import { TicketLink } from './TicketLink'
 import { SaveButton } from './SaveButton'
 
@@ -35,10 +36,13 @@ export function ShowRow({ show, big, saved, onSave, onOpen }: ShowActions & { sh
   const extra = support(show)
   return (
     <li className={big ? 'row big' : 'row'}>
-      <time dateTime={show.start.toISOString()}>
-        <b>{dayMonth(show.start)}</b>
-        {weekday(show.start)}
-      </time>
+      <div className="when">
+        <Picture show={show} />
+        <time dateTime={show.start.toISOString()}>
+          <b>{dayMonth(show.start)}</b>
+          {weekday(show.start)}
+        </time>
+      </div>
       <div className="who">
         <h3 className={isLong(show) ? 'long' : undefined}>
           <button className="open" onClick={() => onOpen(show.id)}>{name}</button>

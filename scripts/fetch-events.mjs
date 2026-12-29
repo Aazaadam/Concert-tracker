@@ -54,7 +54,7 @@ const before = await readFile(new URL('../public/events.json', import.meta.url),
 /** A site that is down keeps the shows it had last time. */
 async function visit(name) {
   try {
-    const found = (await sites[name]()).filter((e) => e.start >= day(0))
+    const found = (await sites[name](before)).filter((e) => e.start >= day(0))
     if (!found.length) throw new Error('page had no shows, layout may have changed')
     return { found, note: `${name}: ${found.length}` }
   } catch (e) {

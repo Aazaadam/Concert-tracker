@@ -1,4 +1,16 @@
-/** Screen-print style placeholder, fixed per artist. Spotify photos replace it later. */
+import { useState } from 'react'
+import type { RankedShow } from '../lib/types'
+import { imageUrl } from '../lib/format'
+
+/** The event's own picture, or the poster drawing when there is none or it fails to load. */
+export function Picture({ show, wide }: { show: RankedShow; wide?: boolean }) {
+  const [failed, setFailed] = useState<string>()
+  const src = show.image && imageUrl(show.image, wide ? 828 : 256)
+  if (!src || failed === src) return <Art seed={show.artists[0]?.id ?? show.id} />
+  return <img className="art" src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(src)} />
+}
+
+/** Screen-print style drawing, fixed per artist. */
 export function Art({ seed }: { seed: string }) {
   let h = 7
   for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0

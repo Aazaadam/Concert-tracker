@@ -39,6 +39,9 @@ export function doornroosje(html) {
   return out
 }
 
+/** The picture an event page offers for sharing. */
+export const shareImage = (html) => decode(html.match(/<meta property="og:image" content="(https:\/\/[^"]+)"/)?.[1] ?? '') || undefined
+
 export function volek(html) {
   return html.split('wpem-event-box-col').slice(1).flatMap((b) => {
     const start = b.match(/data-event-date="(\d{4}-\d\d-\d\d)"/)?.[1]
@@ -49,9 +52,10 @@ export function volek(html) {
     const city = title.match(/.* in ([^()]+?)(?: \(.*\))?$/i)?.[1]
     if (!start || !url || !city || about.includes('movie') || COMEDY.test(title)) return []
     const venue = text(b.split('wpem-event-date-time-text').at(-1).replace(/^[^>]*>/, '')).match(/\d{4} (.+?) ?, /)?.[1] ?? city
+    const image = decode(b).match(/https:\/\/volek\.events\/wp-content\/uploads\/[^'")\s]+\.(?:jpe?g|png|webp)/i)?.[0]
     const act = title.replace(/( live)? in (?!.* in )[^()]+(\(.*\))?$/i, '')
     const kind = kindOf(title)
-    return [{ id: `vk-${url.split('/').at(-2)}`, title, acts: act.split(/ & | and |, /), url, start, time: null, venue, city, kind, source: 'Volek', persian: true }]
+    return [{ id: `vk-${url.split('/').at(-2)}`, title, acts: act.split(/ & | and |, /), url, start, time: null, venue, city, kind, source: 'Volek', persian: true, ...(image && { image }) }]
   })
 }
 
@@ -62,7 +66,17 @@ async function page(url) {
 }
 
 export const sites = {
-  Doornroosje: async () => doornroosje(await page('https://www.doornroosje.nl/')),
+  Doornroosje: async (before) => {
+    // Pictures are only on the event pages, so each page is opened once, when the event is new.
+    const known = new Map(before.filter((e) => e.image !== undefined).map((e) => [e.url, e.image]))
+    const list = doornroosje(await page('https://www.doornroosje.nl/'))
+    const left = list.filter((e) => !known.has(e.url))
+    const look = async () => {
+      for (let e; (e = left.shift()); ) await page(e.url).then((html) => known.set(e.url, shareImage(html) ?? ''), () => {})
+    }
+    await Promise.all([look(), look(), look()])
+    return list.map((e) => (known.has(e.url) ? { ...e, image: known.get(e.url) } : e))
+  },
   Volek: async () => {
     const out = []
     for (const [i, country] of ['netherlands', 'germany', 'belgium'].entries()) {

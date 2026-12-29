@@ -17,3 +17,7 @@ export const price = (s: RankedShow) =>
 
 /** Where to buy: the show's own ticket page, else the venue's site. Nothing once sold out, unless there is resale. */
 export const ticketHref = (s: RankedShow) => (s.soldOut && !s.resale ? undefined : (s.ticketUrl ?? s.venue.url))
+
+/** Evenitto makes smaller versions on request; other sites have one size. */
+export const imageUrl = (src: string, width: number) =>
+  /^https:\/\/evenitto\.com\/api\/listings\/[^/]+\/image\.webp$/.test(src) ? `${src}?w=${width}&q=70&format=webp` : src

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { RankedShow } from '../lib/types'
 import { dayMonth, km, kindLabel, longDate, price, startTime, ticketHref } from '../lib/format'
 import { reason } from '../lib/rank'
-import { Art } from './Art'
+import { Picture } from './Art'
 import { headline, isLong, support } from './ShowRow'
 
 interface Props {
@@ -35,7 +35,7 @@ export function ShowDialog({ show, others, saved, onSave, onOpen, onClose }: Pro
         <button className="close" aria-label="Close" onClick={onClose}>
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
         </button>
-        <Art seed={show.artists[0]?.id ?? show.id} />
+        <Picture key={show.id} show={show} wide />
         <div className="body">
           <h2 id="show-name" className={isLong(show) ? 'long' : undefined}>{headline(show)}</h2>
           {show.source && support(show) && <p>{support(show)}</p>}

@@ -10,7 +10,7 @@ interface EventRow {
   id: string; title: string; url: string; start: string; time: string | null
   venue: string; city: string; kind: ShowKind; priceFrom?: number; lineup?: string
   /** Set by Ticketmaster, which knows the exact spot and who is playing. */
-  lat?: number; lng?: number; acts?: string[]; source?: string; soldOut?: boolean; resale?: boolean; persian?: boolean
+  lat?: number; lng?: number; acts?: string[]; source?: string; soldOut?: boolean; resale?: boolean; persian?: boolean; image?: string
 }
 export interface MySpotify {
   readOn: string
@@ -79,6 +79,13 @@ export function buildArtists(spotify: MySpotify | null, history: History | null)
   return [...all.values()].sort(compareArtists).map((a, i) => ({ ...a, topRank: a.plays || a.points ? i + 1 : null }))
 }
 
+/** Evenitto serves each listing's picture under the listing's own name. */
+function imageOf(e: EventRow): string | undefined {
+  if (e.image) return e.image.startsWith('https://') ? e.image : undefined
+  const name = e.url.match(/^https:\/\/evenitto\.com\/.*\/([\w-]+)$/)?.[1]
+  return name && `https://evenitto.com/api/listings/${name}/image.webp`
+}
+
 export function buildShows(events: EventRow[], artists: Artist[]): Show[] {
   const byName = new Map(artists.map((a) => [a.id, a.id]))
   const shows = events.flatMap((e): Show[] => {
@@ -88,7 +95,7 @@ export function buildShows(events: EventRow[], artists: Artist[]): Show[] {
     return [{
       id: e.id, kind: e.kind, title: e.title, artistIds: [...new Set([...acts, ...matchArtists(e.title, byName, e.city), ...matchLineup(e.lineup ?? '', byName)])],
       venue: { name: e.venue, city: e.city, lat: at[0], lng: at[1] },
-      start: day(e.start, e.time), noTime: !e.time, priceFrom: e.priceFrom, ticketUrl: e.url, source: { name: e.source ?? 'Evenitto' }, soldOut: e.soldOut, resale: e.resale,
+      start: day(e.start, e.time), noTime: !e.time, priceFrom: e.priceFrom, ticketUrl: e.url, source: { name: e.source ?? 'Evenitto' }, soldOut: e.soldOut, resale: e.resale, image: imageOf(e),
       persian: e.persian || PERSIAN.test(e.title),
     }]
   })

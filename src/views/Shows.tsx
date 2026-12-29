@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { City, RankedShow, ShowKind } from '../lib/types'
 import { foldTours, inWindow, orderShows, reason, type Order, type When } from '../lib/rank'
 import { dayMonth, km, monthYear, weekday } from '../lib/format'
-import { Art } from '../components/Art'
+import { Picture } from '../components/Art'
 import { TicketLink } from '../components/TicketLink'
 import { SaveButton } from '../components/SaveButton'
 import { headline, isLong, moreDates, ShowRow, support, type ShowActions } from '../components/ShowRow'
@@ -111,7 +111,7 @@ export function Shows({ shows, cities, city, setCity, radius, setRadius, live, .
         <ol className="top">
           {top.map((s) => (
             <li key={s.id}>
-              <Art seed={s.artists[0]?.id ?? s.id} />
+              <Picture show={s} wide />
               <div className="bill">
                 <p>{s.artists[0] ? reason(s.artists[0]) : 'Not in your Spotify'}</p>
                 <h2 className={isLong(s) ? 'long' : undefined}><button className="open" onClick={() => actions.onOpen(s.id)}>{headline(s)}</button></h2>
